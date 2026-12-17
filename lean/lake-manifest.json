@@ -1,0 +1,6 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages": [],
+ "name": "nathanson_ruskai_axis",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}
