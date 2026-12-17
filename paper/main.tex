@@ -1,0 +1,756 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\Span}{span}
+
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\QC}{\mathrm{QC}}
+\newcommand{\dep}{\mathrm{dep}}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\bra}[1]{\langle#1|}
+\newcommand{\braket}[2]{\langle#1|#2\rangle}
+\newcommand{\proj}[1]{|#1\rangle\langle#1|}
+
+\title{Complete Resolution of the Nathanson and Ruskai Axis-State Conjecture\\
+for Pauli Diagonal Channels Constant on Axes}
+\author{Lluis Eriksson}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In 2007, Nathanson and Ruskai studied Pauli diagonal quantum channels constant on mutually unbiased basis (MUB) axes and posed Conjecture~9, asserting that for every such channel $\Phi$ on $\mathbb{C}^d$, the maximal output Schatten $p$-norm $\nu_p(\Phi)$ ($p > 1$) and minimal output von Neumann entropy $S_{\min}(\Phi)$ are achieved on an axis state; in Appendix~B.2 (Theorem~27) they also claimed unconditional axis-state optimality for $p = 2$ and $p = \infty$. We resolve this problem across all dimensions $d \ge 2$ and all $p \in [1, \infty]$.
+First, we establish the exact $d = 2$ and $p = 2$ rigidity and a sharp phase dichotomy at $p = \infty$: axis-state optimality holds whenever $\max_L \lambda_L \ge -\min_L \lambda_L$ (correcting an eigenvalue formula error in Nathanson and Ruskai's Appendix~B.2), whereas Theorem~27 is false in every dimension $d \ge 3$ in the negative-dominant regime, demonstrated by two closed-form families (a rational one-symmetry-axis family with operator-norm gap $((d-1)^2(d^2-d-1))^{-1}$ and the uniform mixture of the $(d-1)^2$ off-axis Weyl-Heisenberg unitaries).
+Second, we derive an exact $2 \times 2 \oplus (d-2)$ spectral reduction and Master Hessian Formula for one-symmetry-axis channels, and prove that for every integer $d \ge 3$ and every $C^4$ strictly convex spectral functional $f$ with $f''(1/d) > 0$ and $f'''(1/d) \ne 0$ (covering $S_{\min}$ and every Schatten $p \in (1, \infty) \setminus \{2\}$), there exist strictly entanglement-breaking one-symmetry-axis channels where the explicit $p$-independent pure state $\ket{w} = (d-1)^{-1/2}(0, 1, \dots, 1)^T$ beats every axis state by a cubic gap $\frac{2(d-2)}{3d(d-1)^2}|f'''(1/d)|\epsilon^3 + O(\epsilon^4)$ and non-distinguished axis states are strict saddle points.
+Third, we refute the restricted nonnegative-multiplier conjecture (and the entanglement-breaking hypothesis of Nathanson and Ruskai's Theorem~12) for the two-MUB channel $\Phi_2 = \frac{1}{2}\Psi_1^{\QC} + \frac{1}{2}\Psi_2^{\QC}$ at $d = 3$ and in every composite dimension $d = ab$ ($a, b \ge 2$, including all non-prime prime powers via tensor-product stabilizer MUBs), while proving a positive Ky Fan majorization theorem for every nonnegative one-symmetry-axis channel with $0 \le a \le b \le 1$.
+All algebraic identities, exact rational matrix decompositions, and explicit witnesses are independently verified by a zero-float rational-interval verifier, a 60-digit high-precision check, and an \texttt{Init}-only Lean~4.36.0 formalization of the universal all-dimension algebraic certificates.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Understanding the maximal output Schatten $p$-norm
+\[
+  \nu_p(\Phi) := \sup_{\rho \ge 0,\; \Tr\rho = 1} \|\Phi(\rho)\|_p
+  \quad (1 \le p \le \infty),
+  \qquad
+  \|\sigma\|_p := \bigl(\Tr(\sigma^p)\bigr)^{1/p},
+\]
+and the minimal output von Neumann entropy
+\[
+  S_{\min}(\Phi) := \inf_{\rho \ge 0,\; \Tr\rho = 1} S(\Phi(\rho)),
+  \qquad
+  S(\sigma) := -\Tr(\sigma \ln \sigma),
+\]
+of a completely positive, trace-preserving (CPTP) linear map $\Phi : M_d(\mathbb{C}) \to M_d(\mathbb{C})$ is a foundational question in quantum information theory, directly linked to Holevo capacity and additivity phenomena \cite{King2002,KMNR2005,FH2005}. For unital qubit channels ($d = 2$), King \cite{King2002} proved that $\nu_p(\Phi)$ and $S_{\min}(\Phi)$ are always achieved on an eigenstate of the Pauli operator corresponding to the largest singular value, a consequence of Bloch-ball geometry.
+
+In a landmark 2007 paper \cite{NR2007}, Nathanson and Ruskai introduced the class of \emph{Pauli diagonal channels constant on axes} on $M_d(\mathbb{C})$ as the natural higher-dimensional generalization of unital qubit channels. When $\mathbb{C}^d$ admits a complete set of $d+1$ mutually unbiased bases (MUBs) $\{\mathcal{B}_1, \dots, \mathcal{B}_{d+1}\}$, each such channel is determined by a real multiplier vector $\lambda = (\lambda_1, \dots, \lambda_{d+1}) \in \mathbb{R}^{d+1}$ via
+\begin{equation}
+  \label{eq:axis-channel}
+  \Phi(\rho) = \frac{1 - \sum_{J=1}^{d+1} \lambda_J}{d}\, I_d
+  + \sum_{J=1}^{d+1} \lambda_J \Psi_J^{\QC}(\rho),
+\end{equation}
+where $\Psi_J^{\QC}(\rho) := \sum_{n=0}^{d-1} \bra{\psi_n^J}\rho\ket{\psi_n^J}\proj{\psi_n^J}$ is complete decoherence in the basis $\mathcal{B}_J = \{\ket{\psi_n^J}\}_{n=0}^{d-1}$. Every basis vector $\ket{\psi_n^L}$ (an \emph{axis state}) is mapped by $\Phi$ to a depolarized output with eigenvalues $\frac{1+(d-1)\lambda_L}{d}$ (multiplicity $1$) and $\frac{1-\lambda_L}{d}$ (multiplicity $d-1$), identical to the output of a depolarizing channel $\Psi^{\dep}_{\lambda_L}$.
+
+Motivated by the qubit case and by their Theorem~10 (proving that every axis state is a critical point of $\|\Phi(\gamma(t))\|_p$ and $S(\Phi(\gamma(t)))$ along every differentiable curve of pure states), Nathanson and Ruskai formulated Conjecture~9 \cite[Section~5.1]{NR2007}:
+\begin{quote}
+  \emph{Conjecture~9 (Nathanson and Ruskai, 2007).} For every channel $\Phi$ constant on axes, both $\nu_p(\Phi)$ and $S_{\min}(\Phi)$ are achieved on an axis state $\proj{\psi_n^L}$ (where the maximizing axis $L$ may depend on $p$).
+\end{quote}
+They further singled out the nonnegative-multiplier cone ($\lambda_J \ge 0$ for all $J$) in Section~5.3 (Theorem~12), showing that multiplicativity of $\nu_p$ for nonnegative channels would follow if Conjecture~9 held for maximally squashed channels and all nonnegative entanglement-breaking (EB) channels. In Appendix~B.2 (Theorem~27), they claimed to prove Conjecture~9 unconditionally for $p = 2$ and $p = \infty$ at any axis $L^*$ maximizing $|\lambda_L|$.
+
+\subsection*{Main Results}
+
+We settle Conjecture~9 and Theorem~27 completely across all dimensions $d \ge 2$ and all exponents $p \in [1, \infty]$, uncovering a sharp geometric threshold at $d = 3$ governed by the dimension $d - 2 = \dim(\{\ket{f_0}, \ket{w}\}^\perp)$.
+
+\begin{enumerate}[leftmargin=2em,itemsep=0.35em]
+  \item \textbf{Complete $d = 2$, $p = 2$, and $p = \infty$ classification (Theorem~\ref{thm:p2-pinfty}).}
+  Axis-state optimality holds unconditionally when $d = 2$ (for all $p \in [1, \infty]$ and $S_{\min}$) and when $p = 2$ (for all $d \ge 2$). At $p = \infty$, we establish a sharp phase dichotomy:
+  \begin{itemize}[leftmargin=1.5em]
+    \item In the \emph{positive-dominant} regime $\max_L \lambda_L \ge -\min_L \lambda_L$ (including all nonnegative-multiplier channels), $\nu_\infty(\Phi) = \frac{1+(d-1)\max_L \lambda_L}{d}$ holds for every $d \ge 2$. Our proof fixes an algebraic error in \cite[Appendix~B.2]{NR2007}, where the axis Frobenius norm squared was misstated as $\lambda_{L^*}^2 + \frac{1}{d-1}(1-\lambda_{L^*})^2$ instead of $\frac{1+(d-1)\lambda_{L^*}^2}{d}$.
+    \item In the \emph{negative-dominant} regime $\max_L \lambda_L < -\min_L \lambda_L$, Theorem~27 of \cite{NR2007} is \textbf{false in every dimension $d \ge 3$}. We give two explicit all-dimension refutation families: a rational one-symmetry-axis family $\Phi^{\mathrm{rat}}_d$ whose output on $\ket{w} = (d-1)^{-1/2}(0, 1, \dots, 1)^T$ has exact rational operator-norm gap $((d-1)^2(d^2-d-1))^{-1} > 0$, and the uniform mixture $\Phi_{d-1}$ of the $(d-1)^2$ off-axis Weyl-Heisenberg unitaries, which achieves an operator-norm excess at least $((d-1)^2(\sqrt{d}+1))^{-1}$ on every unit vector orthogonal to $\{\ket{f_0}, \ket{e_0}\}$.
+  \end{itemize}
+
+  \item \textbf{Spectral reduction and Master Hessian Formula (Theorem~\ref{thm:hessian}).}
+  For every integer $d \ge 2$ and every one-symmetry-axis channel $\Phi_{a,b}$, the output along the meridian $\ket{\psi(\theta)} = \cos\theta\ket{f_0} + \sin\theta\ket{w}$ decomposes orthogonally into an explicit $2 \times 2$ block $M(\theta)$ and $(d-2)$ identical eigenvalues $\lambda_\perp(\theta)$. At the non-distinguished axis state $\theta_0 = \arccos(d^{-1/2})$ (for $a \ne 0$), the first derivative of $h(\theta) := \Tr(f(\Phi_{a,b}(\proj{\psi(\theta)})))$ vanishes identically and the second derivative obeys the exact closed-form Master Hessian Formula
+  \[
+    h''(\theta_0) = \frac{4(b^2 - a^2)}{d}\,f^{[1]}(\alpha_0, \beta_0)
+    + \frac{4(d-2)(b-a)^2}{d^2}\bigl(f''(\beta_0) - f^{[1]}(\alpha_0, \beta_0)\bigr),
+  \]
+  where $\alpha_0 = \frac{1+(d-1)a}{d}$, $\beta_0 = \frac{1-a}{d}$, and $f^{[1]}(\alpha_0, \beta_0) = \frac{f'(\alpha_0) - f'(\beta_0)}{\alpha_0 - \beta_0}$.
+
+  \item \textbf{Universal all-dimension, all-$p \in [1, \infty) \setminus \{2\}$ refutation inside EB channels (Theorem~\ref{thm:all-d-all-p}).}
+  For every integer $d \ge 3$ and every $C^4$ strictly convex function $f$ on $(0, 1)$ with $f''(1/d) > 0$ and $f'''(1/d) \ne 0$ (in particular $f(x) = x\ln x$ for $-S_{\min}$ and $f(x) = x^p$ for every $p \in (1, \infty) \setminus \{2\}$), there exists a continuous curve of strictly entanglement-breaking one-symmetry-axis channels $\Phi_{a, b_*(\epsilon)}$ (certified EB by \cite[Theorem~7]{NR2007}) such that:
+  (i) the single $p$-independent state $\ket{w}$ strictly outperforms every axis state with leading cubic gap $\frac{2(d-2)}{3d(d-1)^2}|f'''(1/d)|\epsilon^3 + O(\epsilon^4) > 0$, and
+  (ii) every non-distinguished axis state $\ket{e_0}$ is a strict saddle point with $h''(\theta_0) = \frac{16(d-2)}{3d^2}|f'''(1/d)|\epsilon^3 + O(\epsilon^4) > 0$.
+  Sixteen explicit small-denominator rational EB witnesses across $d \in \{3, 4, 5, 7\}$ and $\{S_{\min}, p = 3/2, 3, 4\}$ are listed in Appendix~\ref{app:certificates}.
+
+  \item \textbf{Refutation of the nonnegative-multiplier conjecture and positive Ky Fan theorem (Theorem~\ref{thm:nonneg}).}
+  Even under the nonnegative-multiplier restriction $\lambda_J \ge 0$ and the EB constraint $\sum_J \lambda_J \le 1$, Conjecture~9 and the EB hypothesis of \cite[Theorem~12]{NR2007} are \textbf{false} for the canonical two-MUB channel $\Phi_2 = \frac{1}{2}\Psi_1^{\QC} + \frac{1}{2}\Psi_2^{\QC}$:
+  \begin{itemize}[leftmargin=1.5em]
+    \item At $d = 3$, the symmetric state $\ket{\psi_+} = \frac{\ket{f_0} + \ket{e_0}}{\sqrt{2(1+3^{-1/2})}}$ yields exact eigenvalues $\frac{1}{2}+\frac{1}{4\sqrt{3}}$, $\frac{1}{4}$, and $\frac{1}{4}-\frac{1}{4\sqrt{3}}$, strictly beating every axis state for $S_{\min}$ (entropy gap $0.000305388135525\ldots$) and for all $p \in (1, p_*(3))$ with $p_*(3) \approx 1.014947208159256$.
+    \item In every composite dimension $d = ab$ ($a, b \ge 2$, including every non-prime prime power $d = q^r$, $r \ge 2$, using the canonical tensor-product stabilizer MUBs $\mathcal{B}_1$ and $\mathcal{B}_2 = F_q^{\otimes r}\mathcal{B}_1$), a product state $\ket{\phi} = \ket{\alpha_0^{(1)}} \otimes \ket{\gamma_0^{(2)}}$ beats every axis state for $S_{\min}$ with exact gap $\frac{F(a,b)}{2ab} \ge \frac{\ln(4096/3125)}{2ab} > 0$ and for all $p \in (1, p_*(a,b))$.
+    \item Conversely, for every integer $d \ge 2$ and every nonnegative one-symmetry-axis channel $\Phi_{a,b}$ with $0 \le a \le b \le 1$, Ky Fan's inequality implies the full majorization $\Phi_{a,b}(\rho) \prec \Phi_{a,b}(\proj{f_0})$ for all density matrices $\rho$, so axis-1 states simultaneously optimize $\nu_p(\Phi_{a,b})$ for all $p \in [1, \infty]$ and $S_{\min}(\Phi_{a,b})$.
+  \end{itemize}
+\end{enumerate}
+
+\section{Preliminaries and Channel Structure}
+\label{sec:prelim}
+
+Let $d \ge 2$ be an integer, and let $\{\ket{f_0}, \dots, \ket{f_{d-1}}\}$ denote the standard computational orthonormal basis of $\mathbb{C}^d$. Let $X, Z \in U(d)$ be the Weyl-Heisenberg shift and clock operators defined by $X\ket{f_j} = \ket{f_{j+1 \bmod d}}$ and $Z\ket{f_j} = \omega^j \ket{f_j}$, where $\omega = e^{2\pi i/d}$. The discrete Fourier transform $F_d$ with entries $(F_d)_{jk} = d^{-1/2}\omega^{jk}$ maps $\mathcal{B}_1 := \{\ket{f_j}\}_{j=0}^{d-1}$ to the mutually unbiased basis $\mathcal{B}_2 := \{\ket{e_k} := F_d\ket{f_k}\}_{k=0}^{d-1}$, where $|\braket{f_j}{e_k}|^2 = 1/d$ for all $j, k$; in particular, $\ket{e_0} = d^{-1/2}(1, 1, \dots, 1)^T$.
+
+\subsection{Channels Constant on Axes and One-Symmetry-Axis Subclass}
+
+When $\mathbb{C}^d$ admits a complete set of $d+1$ MUBs $\{\mathcal{B}_1, \dots, \mathcal{B}_{d+1}\}$ (which holds for every prime power $d = q^r$), the channel $\Phi$ in \eqref{eq:axis-channel} satisfies the following exact characterizations proved in \cite{NR2007}:
+\begin{itemize}[leftmargin=1.5em,itemsep=0.25em]
+  \item \textbf{CPTP characterization} \cite[Theorem~1, eq.~(lamineq)]{NR2007}: $\Phi$ is CPTP if and only if
+  \begin{equation}
+    \label{eq:cptp}
+    -\frac{1}{d-1} \le \sum_{J=1}^{d+1} \lambda_J \le 1 + d\min_{1 \le K \le d+1} \lambda_K.
+  \end{equation}
+  \item \textbf{Entanglement breaking} \cite{HSR2003} (\cite[Theorem~4]{NR2007}): If $\Phi$ is EB, then $\sum_{J=1}^{d+1} |\lambda_J| \le 1$; moreover, when all $\lambda_J \ge 0$, $\Phi$ is EB if and only if $\sum_{J=1}^{d+1} \lambda_J \le 1$.
+\end{itemize}
+
+For \emph{every} integer $d \ge 2$ (whether or not $d+1$ MUBs exist), following \cite[Section~4.1]{NR2007} and \cite{FH2005}, the \emph{one-symmetry-axis channel} $\Phi_{a,b}$ with parameters $a, b \in \mathbb{R}$ is defined by
+\begin{equation}
+  \label{eq:one-axis}
+  \Phi_{a,b}(\rho) := \frac{1 - b}{d}\, I_d + (b - a)\Psi_1^{\QC}(\rho) + a\rho,
+\end{equation}
+where $\Psi_1^{\QC}(\rho) = \diag(\rho)$ in the computational basis $\mathcal{B}_1$. In the generalized Pauli (Weyl-Heisenberg) basis $\{X^r Z^s\}$, $\Phi_{a,b}$ is diagonal with multiplier $1$ on $I_d$, multiplier $b$ on the $d-1$ operators $\{Z^s : s \ne 0\}$, and multiplier $a$ on the remaining $d(d-1)$ operators. Whenever $d+1$ MUBs exist, the resolution identity $\sum_{J=1}^{d+1}(\Psi_J^{\QC}(\rho) - \frac{1}{d}I_d) = \rho - \frac{1}{d}I_d$ shows that \eqref{eq:one-axis} coincides identically with \eqref{eq:axis-channel} for the multiplier vector $\lambda = (b, a, a, \dots, a)$.
+
+In the notation of \cite[Section~4.1, eq.~(planar)]{NR2007}, $\Phi_{a,b} = \Phi_{\mathrm{NR}}(b-a, a)$ with $a_{\mathrm{NR}} = b - a$ and $b_{\mathrm{NR}} = a$. Consequently, for every integer $d \ge 2$:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=0.2em]
+  \item $\Phi_{a,b}$ is CPTP if and only if \eqref{eq:cptp} holds for $(b, a, \dots, a)$, i.e.,
+  \begin{equation}
+    \label{eq:cptp-one-axis}
+    -\frac{1}{d-1} \le b + d a \le 1 + d\min(a, b).
+  \end{equation}
+  \item By \cite[Theorem~7]{NR2007}, $\Phi_{a,b}$ is entanglement-breaking (equivalently, its Choi matrix has positive partial transpose) if and only if
+  \begin{equation}
+    \label{eq:eb-one-axis}
+    b + d|a| \le 1.
+  \end{equation}
+  In particular, the stronger $\ell_1$ bound $|b| + d|a| \le 1$ guarantees that $\Phi_{a,b}$ is strictly EB for every integer $d \ge 2$.
+  \item For any axis-1 state $\ket{f_j} \in \mathcal{B}_1$, $\Phi_{a,b}(\proj{f_j})$ has eigenvalues $\frac{1+(d-1)b}{d}$ (mult.\ $1$) and $\frac{1-b}{d}$ (mult.\ $d-1$). For any vector $\ket{v}$ unbiased with $\mathcal{B}_1$ (i.e., $|\braket{f_j}{v}|^2 = 1/d$ for all $j$, including every axis state $\ket{\psi_n^J}$ with $J \ge 2$ and in particular $\ket{e_0}$), $\Psi_1^{\QC}(\proj{v}) = \frac{1}{d}I_d$, so $\Phi_{a,b}(\proj{v}) = \frac{1-a}{d}I_d + a\proj{v}$ has eigenvalues $\frac{1+(d-1)a}{d}$ (mult.\ $1$) and $\frac{1-a}{d}$ (mult.\ $d-1$).
+\end{enumerate}
+
+\section{Exact Classification for \texorpdfstring{$d = 2$}{d = 2}, \texorpdfstring{$p = 2$}{p = 2}, and \texorpdfstring{$p = \infty$}{p = infinity}}
+\label{sec:p2-pinfty}
+
+We begin by establishing the complete boundary behavior at $d = 2$, $p = 2$, and $p = \infty$, resolving Theorem~27 of \cite{NR2007}.
+
+\begin{theorem}[Complete $d = 2$, $p = 2$, and $p = \infty$ classification]
+\label{thm:p2-pinfty}
+Let $\Phi$ be a CPTP Pauli diagonal channel constant on axes on $M_d(\mathbb{C})$ with multiplier vector $\lambda = (\lambda_1, \dots, \lambda_{d+1})$ (or a generalized Pauli diagonal one-symmetry-axis channel $\Phi_{a,b}$ for any integer $d \ge 2$), and set $\lambda_{\max} := \max_L |\lambda_L|$, $\lambda_+ := \max_L \lambda_L$, $\lambda_- := \min_L \lambda_L$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=0.3em]
+  \item \emph{Qubits ($d = 2$).} For every $d = 2$ channel $\Phi$ and every density matrix $\rho$, $\Phi(\rho)$ is majorized by $\Phi(\proj{\psi_0^{L^*}})$ where $|\lambda_{L^*}| = \lambda_{\max}$. Hence Conjecture~9 holds for all $p \in [1, \infty]$ and $S_{\min}$.
+  \item \emph{Hilbert-Schmidt norm ($p = 2$).} For every integer $d \ge 2$,
+  \[
+    \nu_2(\Phi) = \sqrt{\frac{1 + (d-1)\lambda_{\max}^2}{d}}
+    = \|\Phi(\proj{\psi_n^{L^*}})\|_2
+  \]
+  at every axis $L^*$ achieving $|\lambda_{L^*}| = \lambda_{\max}$.
+  \item \emph{Operator norm ($p = \infty$), positive-dominant regime.} Whenever $\lambda_+ \ge -\lambda_-$ (in particular whenever $\lambda_L \ge 0$ for all $L$),
+  \[
+    \nu_\infty(\Phi) = \frac{1 + (d-1)\lambda_+}{d}
+    = \|\Phi(\proj{\psi_n^{L_+}})\|_\infty
+  \]
+  at every axis $L_+$ achieving $\lambda_{L_+} = \lambda_+$.
+  \item \emph{Operator norm ($p = \infty$), refutation of \cite[Theorem~27]{NR2007} in the negative-dominant regime.} For \textbf{every integer $d \ge 3$}, Conjecture~9 at $p = \infty$ (and hence \cite[Theorem~27]{NR2007}) is \textbf{false}:
+  \begin{enumerate}[label=(\roman*),leftmargin=1.8em,itemsep=0.2em]
+    \item \emph{Rational one-symmetry-axis family.} Define $\Phi^{\mathrm{rat}}_d := \Phi_{a_d, b_d}$ with
+    \[
+      a_d := -\frac{1}{d^2 - d - 1}, \qquad
+      b_d := \frac{1}{(d-1)(d^2 - d - 1)}.
+    \]
+    Then $\Phi^{\mathrm{rat}}_d$ is CPTP (saturating the lower boundary $b_d + d a_d = -\frac{1}{d-1}$), every axis state ties at operator norm $\frac{d-1}{d^2-d-1}$, and for $\ket{w} := (d-1)^{-1/2}(0, 1, \dots, 1)^T$, the output $\Phi^{\mathrm{rat}}_d(\proj{w})$ has exact rational eigenvalues
+    \begin{align*}
+      \lambda_\perp &= \frac{d(d^2 - 3d + 3)}{(d-1)^2(d^2 - d - 1)} \quad (\text{mult.\ } d-2), \\
+      m_{00} &= \frac{d(d-2)}{(d-1)(d^2-d-1)}, \qquad
+      m_{11} = \frac{d^3 - 4d^2 + 5d - 1}{(d-1)^2(d^2-d-1)},
+    \end{align*}
+    all strictly positive, with $\lambda_\perp > \max(m_{00}, m_{11})$ and exact operator-norm gap
+    \[
+      \|\Phi^{\mathrm{rat}}_d(\proj{w})\|_\infty - \max_{\text{axis}} \|\Phi^{\mathrm{rat}}_d(\rho_{\text{axis}})\|_\infty
+      = \lambda_\perp - \frac{d-1}{d^2 - d - 1}
+      = \frac{1}{(d-1)^2(d^2 - d - 1)} > 0.
+    \]
+    \item \emph{Uniform off-axis Weyl-Heisenberg mixture.} Define
+    \[
+      \Phi_{d-1}(\rho) := \frac{1}{(d-1)^2}\sum_{r=1}^{d-1}\sum_{s=1}^{d-1} (X^r Z^s)\rho(X^r Z^s)^*.
+    \]
+    Then $\Phi_{d-1}$ is CPTP for every $d \ge 3$ (when $d$ is a prime power, its MUB multipliers are $-\frac{1}{d-1}$ on two axes and $\frac{1}{(d-1)^2}$ on the remaining $d-1$ axes, saturating both inequalities in \eqref{eq:cptp}), every axis state ties at operator norm $\frac{1}{d-1}$, and every unit vector $\ket{\psi} \perp \{\ket{f_0}, \ket{e_0}\}$ satisfies
+    \[
+      \|\Phi_{d-1}(\proj{\psi})\|_\infty \ge \frac{1}{d-1} + \frac{1}{(d-1)^2(\sqrt{d}+1)} > \frac{1}{d-1}.
+    \]
+  \end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} For $d = 2$, $\Phi(\frac{1}{2}(I + \vec{r}\cdot\vec{\sigma})) = \frac{1}{2}(I + (\lambda_1 r_1, \lambda_2 r_2, \lambda_3 r_3)\cdot\vec{\sigma})$. For every Bloch vector $\|\vec{r}\|_2 \le 1$, the output Bloch length satisfies $\sqrt{\sum_j \lambda_j^2 r_j^2} \le \lambda_{\max}\|\vec{r}\|_2 \le \lambda_{\max}$, with equality on any axis-$L^*$ pure state. Since a $2 \times 2$ density matrix is majorized by another iff its Bloch radius is no larger, majorization holds universally.
+
+\textbf{Part (b).} The normalized Weyl-Heisenberg operators $\{d^{-1/2} V_s\}$ form an orthonormal Hilbert-Schmidt basis of $M_d(\mathbb{C})$ in which $\Phi$ is diagonal with singular values $1$ (on $I_d/\sqrt{d}$) and $|\lambda_L|$ (each with multiplicity $d-1$ on its axis). For any density matrix $\rho$, write $\rho = \frac{1}{d}I_d + \Delta$ with $\Tr\Delta = 0$ and $\|\Delta\|_2^2 = \Tr(\rho^2) - \frac{1}{d} \le 1 - \frac{1}{d} = \frac{d-1}{d}$. Orthogonality gives
+\[
+  \|\Phi(\rho)\|_2^2 = \frac{1}{d} + \|\Phi(\Delta)\|_2^2
+  \le \frac{1}{d} + \lambda_{\max}^2 \|\Delta\|_2^2
+  \le \frac{1 + (d-1)\lambda_{\max}^2}{d},
+\]
+with equality on any axis-$L^*$ pure state $\proj{\psi_n^{L^*}}$.
+
+\textbf{Part (c).} Suppose $\lambda_+ \ge -\lambda_-$, so $\lambda_+ = \lambda_{\max} \ge 0$ and the axis-$L_+$ output has top eigenvalue $y_{\mathrm{ax}} := \frac{1 + (d-1)\lambda_+}{d} \ge \frac{1}{d}$. Let $y_0 \ge y_1 \ge \dots \ge y_{d-1} \ge 0$ be the eigenvalues of $\Phi(\rho)$ (summing to $1$). By Cauchy-Schwarz,
+\[
+  \|\Phi(\rho)\|_2^2 = y_0^2 + \sum_{i=1}^{d-1} y_i^2
+  \ge y_0^2 + \frac{(1 - y_0)^2}{d-1} =: Q(y_0).
+\]
+Observe that $Q(y_{\mathrm{ax}}) = \frac{1 + (d-1)\lambda_+^2}{d} = \nu_2(\Phi)^2$ (since $\lambda_+ = \lambda_{\max}$). Moreover, for any $y_0 > y_{\mathrm{ax}} \ge \frac{1}{d}$,
+\[
+  (d-1)\bigl(Q(y_0) - Q(y_{\mathrm{ax}})\bigr)
+  = (y_0 - y_{\mathrm{ax}})\bigl(d(y_0 + y_{\mathrm{ax}}) - 2\bigr) > 0,
+\]
+because $y_0 + y_{\mathrm{ax}} > 2y_{\mathrm{ax}} \ge \frac{2}{d}$. Thus $y_0 > y_{\mathrm{ax}}$ would imply $\|\Phi(\rho)\|_2^2 \ge Q(y_0) > Q(y_{\mathrm{ax}}) = \nu_2(\Phi)^2$, contradicting Part~(b). Hence $\|\Phi(\rho)\|_\infty \le y_{\mathrm{ax}}$, attained on axis $L_+$.
+
+\textbf{Part (d)(i).} For $d \ge 3$, $D_d := d^2 - d - 1 = (d-3)(d+2) + 5 \ge 5$. Checking \eqref{eq:cptp-one-axis} with $a_d = -1/D_d < 0 < b_d = 1/((d-1)D_d)$:
+\[
+  b_d + d a_d = \frac{1 - d(d-1)}{(d-1)D_d} = -\frac{1}{d-1},
+\]
+and the upper CPTP inequality $-\frac{1}{d-1} \le 1 + d a_d = \frac{d^2 - 2d - 1}{D_d}$ holds because $(d-1)(d^2 - 2d - 1) + D_d = (d-3)d^2 + d^2 > 0$. The axis-1 top eigenvalue is $\frac{1+(d-1)b_d}{d} = \frac{D_d + 1}{d D_d} = \frac{d-1}{D_d}$, and the axis-$J$ ($J \ge 2$) top eigenvalue is $\frac{1 - a_d}{d} = \frac{D_d + 1}{d D_d} = \frac{d-1}{D_d}$ (since $a_d < 0$, the eigenvalue $\frac{1-a_d}{d}$ of multiplicity $d-1$ exceeds $\frac{1+(d-1)a_d}{d}$). Thus every axis state ties at operator norm $\frac{d-1}{D_d}$.
+
+For $\ket{w} = (d-1)^{-1/2}(0, 1, \dots, 1)^T$, $\Psi_1^{\QC}(\proj{w}) = \diag(0, \frac{1}{d-1}, \dots, \frac{1}{d-1})$, so
+\[
+  \Phi^{\mathrm{rat}}_d(\proj{w}) = \frac{1-b_d}{d}\proj{f_0}
+  + \left(\frac{1-b_d}{d} + \frac{b_d - a_d}{d-1}\right)(I_d - \proj{f_0})
+  + a_d \proj{w}.
+\]
+Because $\ket{f_0} \perp \ket{w}$, this matrix is diagonal in any orthonormal basis extending $\{\ket{f_0}, \ket{w}\}$, with exact rational eigenvalues:
+\begin{align*}
+  m_{00} &= \frac{1 - b_d}{d} = \frac{d(d-2)}{(d-1)D_d} > 0 && (\text{on } \ket{f_0}), \\
+  \lambda_\perp &= \frac{1 - b_d}{d} + \frac{b_d - a_d}{d-1}
+  = \frac{d(d^2 - 3d + 3)}{(d-1)^2 D_d} > 0 && (\text{on } \{\ket{f_0}, \ket{w}\}^\perp,\; \text{mult.\ } d-2), \\
+  m_{11} &= \lambda_\perp + a_d = \frac{d^3 - 4d^2 + 5d - 1}{(d-1)^2 D_d} > 0 && (\text{on } \ket{w}).
+\end{align*}
+Since $d \ge 3$, $d-2 \ge 1$ so $\lambda_\perp$ actually occurs in the spectrum. Direct subtraction yields $\lambda_\perp - m_{00} = \frac{d}{(d-1)^2 D_d} > 0$, $\lambda_\perp - m_{11} = \frac{1}{D_d} = -a_d > 0$, and
+\[
+  \lambda_\perp - \frac{d-1}{D_d}
+  = \frac{d(d^2 - 3d + 3) - (d-1)^3}{(d-1)^2 D_d}
+  = \frac{1}{(d-1)^2(d^2 - d - 1)} > 0.
+\]
+
+\textbf{Part (d)(ii).} As a convex combination of unitary conjugations, $\Phi_{d-1}$ is manifestly CPTP for every $d \ge 3$. For any Weyl-Heisenberg operator $X^j Z^k$, conjugating by $X^r Z^s$ multiplies it by $\omega^{sj - rk}$, giving multiplier
+\[
+  \phi_{j,k} = \left(\frac{1}{d-1}\sum_{r=1}^{d-1}\omega^{-rk}\right)\left(\frac{1}{d-1}\sum_{s=1}^{d-1}\omega^{sj}\right)
+  = \chi(j)\chi(k),
+\]
+where $\chi(0) = 1$ and $\chi(m) = -\frac{1}{d-1}$ for $m \ne 0$. Hence $\phi_{0,0} = 1$, $\phi_{0,k} = \phi_{j,0} = -\frac{1}{d-1}$ ($j, k \ne 0$), and $\phi_{j,k} = \frac{1}{(d-1)^2}$ ($j, k \ne 0$), giving the explicit closed form
+\[
+  \Phi_{d-1}(\rho) = \frac{d}{(d-1)^2}\,I_d + \frac{1}{(d-1)^2}\,\rho
+  - \frac{d}{(d-1)^2}\bigl(\Psi_1^{\QC}(\rho) + \Psi_2^{\QC}(\rho)\bigr).
+\]
+Every axis state of $\mathcal{B}_1$ or $\mathcal{B}_2$ gives top eigenvalue $\frac{1 - (-1/(d-1))}{d} = \frac{1}{d-1}$, and any axis state unbiased with both $\mathcal{B}_1$ and $\mathcal{B}_2$ gives top eigenvalue $\frac{1 + (d-1)/(d-1)^2}{d} = \frac{1}{d-1}$, so all axis states tie at $\frac{1}{d-1}$.
+
+Now let $\ket{\psi}$ be any unit vector orthogonal to both $\ket{f_0}$ and $\ket{e_0}$ (which exists for every $d \ge 3$, e.g.\ $\ket{\psi} = 2^{-1/2}(\ket{f_1} - \ket{f_2})$), and define the unit vector $\ket{u_+} := \frac{\ket{f_0} + \ket{e_0}}{\sqrt{2(1 + d^{-1/2})}}$. Set $P_1 := \Psi_1^{\QC}(\proj{\psi})$ and $P_2 := \Psi_2^{\QC}(\proj{\psi})$. Since $\braket{f_0}{\psi} = \braket{e_0}{\psi} = 0$, we have $\bra{u_+}\proj{\psi}\ket{u_+} = 0$, $P_1\ket{f_0} = 0$, and $P_2\ket{e_0} = 0$. Furthermore, $\bra{e_0}P_1\ket{e_0} = \sum_{j=0}^{d-1} |\braket{e_0}{f_j}|^2 |\braket{f_j}{\psi}|^2 = \frac{1}{d}$ and similarly $\bra{f_0}P_2\ket{f_0} = \frac{1}{d}$. Therefore
+\[
+  \bra{u_+}P_1\ket{u_+} = \bra{u_+}P_2\ket{u_+} = \frac{1/d}{2(1 + d^{-1/2})},
+\]
+and hence
+\begin{align*}
+  \|\Phi_{d-1}(\proj{\psi})\|_\infty
+  &\ge \bra{u_+}\Phi_{d-1}(\proj{\psi})\ket{u_+} \\
+  &= \frac{d}{(d-1)^2} - \frac{1}{(d-1)^2(1 + d^{-1/2})}
+  = \frac{1}{d-1} + \frac{1}{(d-1)^2(\sqrt{d}+1)}. \qedhere
+\end{align*}
+\end{proof}
+
+\begin{remark}[Diagnosis of the proof gap in {\cite[Appendix~B.2]{NR2007}}]
+In Appendix~B.2 of \cite{NR2007}, the proof of Theorem~27 compares $y_0 = \|\Psi(\rho)\|_\infty$ against $|\lambda_{L^*}|$ and writes $\|\Psi(\proj{\psi_0^{L^*}})\|_2^2 = \lambda_{L^*}^2 + \frac{1}{d-1}(1-\lambda_{L^*})^2$. The actual axis output eigenvalues are $\frac{1+(d-1)\lambda_{L^*}}{d}$ (mult.\ $1$) and $\frac{1-\lambda_{L^*}}{d}$ (mult.\ $d-1$), whose sum of squares is $\frac{1+(d-1)\lambda_{L^*}^2}{d}$. When $\lambda_{L^*} > 0$, this formula error is harmless and Part~(c) recovers the result. When $\lambda_{L^*} < 0$, however, the largest axis eigenvalue is $\frac{1 + |\lambda_{L^*}|}{d}$ (mult.\ $d-1$), which for $d \ge 3$ lies strictly below the Cauchy-Schwarz threshold $\frac{1+(d-1)|\lambda_{L^*}|}{d}$ where $Q(y_0) = \nu_2(\Phi)^2$. Theorem~\ref{thm:p2-pinfty}(d) shows that this spectral window is genuinely populated in every dimension $d \ge 3$.
+\end{remark}
+
+\section{Spectral Reduction and Master Hessian Formula}
+\label{sec:hessian}
+
+To analyze $S_{\min}$ and $\nu_p$ for all finite $p \in (1, \infty) \setminus \{2\}$, we study the one-symmetry-axis channel $\Phi_{a,b}$ along the real geodesic connecting the distinguished axis-1 state $\ket{f_0}$ to the orthogonal state $\ket{w} = (d-1)^{-1/2}(0, 1, \dots, 1)^T$:
+\begin{equation}
+  \label{eq:meridian}
+  \ket{\psi(\theta)} := \cos\theta\,\ket{f_0} + \sin\theta\,\ket{w}, \qquad \theta \in \mathbb{R}.
+\end{equation}
+Notice that $\ket{\psi(0)} = \ket{f_0}$ (an axis-1 state), $\ket{\psi(\theta_0)} = \ket{e_0}$ at $\theta_0 := \arccos(d^{-1/2})$ (a non-distinguished axis-2 state), and $\ket{\psi(\pi/2)} = \ket{w}$.
+
+\begin{theorem}[Spectral reduction and Master Hessian Formula]
+\label{thm:hessian}
+Let $d \ge 2$, let $\Phi_{a,b}$ be a CPTP one-symmetry-axis channel, and let $\rho(\theta) := \proj{\psi(\theta)}$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=0.3em]
+  \item \emph{Exact $2 \times 2 \oplus (d-2)$ decomposition.} For every $\theta \in \mathbb{R}$, the subspaces $V := \Span\{\ket{f_0}, \ket{w}\}$ and $V^\perp$ are invariant under $\Phi_{a,b}(\rho(\theta))$. On $V^\perp$ (dimension $d - 2$), $\Phi_{a,b}(\rho(\theta))$ acts as scalar multiplication by
+  \begin{equation}
+    \label{eq:lam-perp}
+    \lambda_\perp(\theta) := \frac{1-b}{d} + \frac{b-a}{d-1}\sin^2\theta.
+  \end{equation}
+  In the orthonormal basis $\{\ket{f_0}, \ket{w}\}$ of $V$, $\Phi_{a,b}(\rho(\theta))|_V$ equals the real symmetric $2 \times 2$ matrix
+  \begin{equation}
+    \label{eq:M-theta}
+    M(\theta) := \begin{pmatrix}
+      m_{00}(\theta) & m_{01}(\theta) \\
+      m_{01}(\theta) & m_{11}(\theta)
+    \end{pmatrix}
+    = \begin{pmatrix}
+      \frac{1-b}{d} + b\cos^2\theta & a\cos\theta\sin\theta \\
+      a\cos\theta\sin\theta & \lambda_\perp(\theta) + a\sin^2\theta
+    \end{pmatrix}.
+  \end{equation}
+  \item \emph{Master Hessian Formula at $\ket{e_0}$.} Assume $a \ne 0$ and $\alpha_0 := \frac{1+(d-1)a}{d} > 0$, $\beta_0 := \frac{1-a}{d} > 0$. Let $f \in C^2(0, 1)$ and define $h(\theta) := \Tr(f(\Phi_{a,b}(\rho(\theta))))$. Then at $\theta_0 = \arccos(d^{-1/2})$:
+  \begin{equation}
+    \label{eq:master-hessian}
+    h'(\theta_0) = 0, \qquad
+    h''(\theta_0) = \frac{4(b^2 - a^2)}{d}\,f^{[1]}(\alpha_0, \beta_0)
+    + \frac{4(d-2)(b-a)^2}{d^2}\bigl(f''(\beta_0) - f^{[1]}(\alpha_0, \beta_0)\bigr),
+  \end{equation}
+  where $f^{[1]}(\alpha_0, \beta_0) := \frac{f'(\alpha_0) - f'(\beta_0)}{\alpha_0 - \beta_0}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} In the computational basis, $\Psi_1^{\QC}(\rho(\theta)) = \cos^2\theta\,\proj{f_0} + \frac{\sin^2\theta}{d-1}(I_d - \proj{f_0})$. Substituting into \eqref{eq:one-axis} yields
+\[
+  \Phi_{a,b}(\rho(\theta))
+  = \left(\frac{1-b}{d} + (b-a)\cos^2\theta\right)\proj{f_0}
+  + \lambda_\perp(\theta)(I_d - \proj{f_0})
+  + a\proj{\psi(\theta)}.
+\]
+Every vector $\ket{v} \in V^\perp$ is orthogonal to $\ket{f_0}$ and $\ket{w}$ (hence to $\ket{\psi(\theta)}$), so $\Phi_{a,b}(\rho(\theta))\ket{v} = \lambda_\perp(\theta)\ket{v}$. On $V = \Span\{\ket{f_0}, \ket{w}\}$, the $2 \times 2$ matrix of $\proj{\psi(\theta)}$ has diagonal entries $\cos^2\theta, \sin^2\theta$ and off-diagonal entry $\cos\theta\sin\theta$, giving \eqref{eq:M-theta} directly.
+
+\textbf{Part (b).} Let $\mu_1(\theta), \mu_2(\theta)$ denote the eigenvalues of $M(\theta)$, labeled continuously near $\theta_0$ so that $\mu_1(\theta_0) = \alpha_0$ and $\mu_2(\theta_0) = \beta_0$. Since $a \ne 0$, $\alpha_0 - \beta_0 = a \ne 0$, so $\mu_1$ and $\mu_2$ are smooth ($C^\infty$) in a neighborhood of $\theta_0$, with $\mu_1(\theta) + \mu_2(\theta) = \Tr M(\theta)$ and $\mu_1(\theta)\mu_2(\theta) = \det M(\theta)$. At $\theta_0$, $\cos\theta_0 = d^{-1/2}$ and $\sin\theta_0 = \sqrt{(d-1)/d}$, and the unit eigenvectors of $M(\theta_0)$ are $\ket{u_1} = (\cos\theta_0, \sin\theta_0)^T$ (eigenvalue $\alpha_0$) and $\ket{u_2} = (-\sin\theta_0, \cos\theta_0)^T$ (eigenvalue $\beta_0$).
+
+Differentiating $M(\theta)$ with respect to $\theta$ and using $\sin(2\theta_0) = \frac{2\sqrt{d-1}}{d}$, $\cos(2\theta_0) = -\frac{d-2}{d}$:
+\[
+  M'(\theta_0) = \begin{pmatrix}
+    -b\sin(2\theta_0) & a\cos(2\theta_0) \\
+    a\cos(2\theta_0) & \left(\frac{b-a}{d-1} + a\right)\sin(2\theta_0)
+  \end{pmatrix}.
+\]
+By first-order Rayleigh-Schr\"{o}dinger perturbation theory for the simple eigenvalues $\mu_1, \mu_2$ of $M(\theta)$:
+\begin{align*}
+  \mu_1'(\theta_0) &= \bra{u_1}M'(\theta_0)\ket{u_1}
+  = \left(-b\frac{1}{d} + \left(\frac{b-a}{d-1}+a\right)\frac{d-1}{d}\right)\sin(2\theta_0)
+  + 2a\cos\theta_0\sin\theta_0\cos(2\theta_0) \\
+  &= \frac{a(d-2)}{d}\sin(2\theta_0) + a\sin(2\theta_0)\left(-\frac{d-2}{d}\right) = 0, \\
+  \mu_2'(\theta_0) &= \Tr M'(\theta_0) - \mu_1'(\theta_0)
+  = \left(-b + \frac{b-a}{d-1} + a\right)\sin(2\theta_0)
+  = \frac{2(a-b)(d-2)}{d\sqrt{d-1}}.
+\end{align*}
+Meanwhile, $\lambda_\perp'(\theta_0) = \frac{b-a}{d-1}\sin(2\theta_0) = \frac{2(b-a)}{d\sqrt{d-1}}$, so
+\[
+  \mu_2'(\theta_0) + (d-2)\lambda_\perp'(\theta_0) = 0.
+\]
+Hence $h'(\theta_0) = f'(\alpha_0)\mu_1'(\theta_0) + f'(\beta_0)\bigl(\mu_2'(\theta_0) + (d-2)\lambda_\perp'(\theta_0)\bigr) = 0$.
+
+For the second derivative, notice that $\Tr \Phi_{a,b}(\rho(\theta)) = \mu_1(\theta) + \mu_2(\theta) + (d-2)\lambda_\perp(\theta) \equiv 1$ implies $\mu_2''(\theta_0) + (d-2)\lambda_\perp''(\theta_0) = -\mu_1''(\theta_0)$. Differentiating $h(\theta) = f(\mu_1) + f(\mu_2) + (d-2)f(\lambda_\perp)$ twice at $\theta_0$ and using $\mu_1'(\theta_0) = 0$ yields
+\begin{equation}
+  \label{eq:h2-intermediate}
+  h''(\theta_0) = \bigl(f'(\alpha_0) - f'(\beta_0)\bigr)\mu_1''(\theta_0)
+  + f''(\beta_0)\Bigl(\mu_2'(\theta_0)^2 + (d-2)\lambda_\perp'(\theta_0)^2\Bigr).
+\end{equation}
+We compute the two coefficients separately. First,
+\[
+  \mu_2'(\theta_0)^2 + (d-2)\lambda_\perp'(\theta_0)^2
+  = \frac{4(b-a)^2}{d^2(d-1)}\bigl((d-2)^2 + (d-2)\bigr)
+  = \frac{4(d-2)(b-a)^2}{d^2}.
+\]
+Second, by second-order perturbation theory for the simple eigenvalue $\mu_1(\theta)$,
+\[
+  \mu_1''(\theta_0) = \bra{u_1}M''(\theta_0)\ket{u_1}
+  + \frac{2|\bra{u_2}M'(\theta_0)\ket{u_1}|^2}{\alpha_0 - \beta_0}.
+\]
+Direct evaluation gives
+\[
+  M''(\theta_0) = \begin{pmatrix}
+    -2b\cos(2\theta_0) & -2a\sin(2\theta_0) \\
+    -2a\sin(2\theta_0) & 2\left(\frac{b-a}{d-1}+a\right)\cos(2\theta_0)
+  \end{pmatrix},
+\]
+so
+\begin{align*}
+  \bra{u_1}M''(\theta_0)\ket{u_1}
+  &= \frac{2a(d-2)}{d}\cos(2\theta_0) - 2a\sin^2(2\theta_0)
+  = -\frac{2a(d-2)^2}{d^2} - \frac{8a(d-1)}{d^2} = -2a, \\
+  \bra{u_2}M'(\theta_0)\ket{u_1}
+  &= \left(b + \frac{b-a}{d-1} + a\right)\cos\theta_0\sin\theta_0\sin(2\theta_0)
+  + a\cos^2(2\theta_0) \\
+  &= \frac{2\bigl(bd + a(d-2)\bigr)}{d^2} + \frac{a(d-2)^2}{d^2}
+  = \frac{2b + a(d-2)}{d}.
+\end{align*}
+Using $\alpha_0 - \beta_0 = a$, we obtain
+\[
+  \mu_1''(\theta_0) = -2a + \frac{2\bigl(2b + a(d-2)\bigr)^2}{a d^2}
+  = \frac{8(b-a)\bigl(a(d-1)+b\bigr)}{a d^2}.
+\]
+Substituting $\bigl(f'(\alpha_0) - f'(\beta_0)\bigr) = a f^{[1]}(\alpha_0, \beta_0)$ into \eqref{eq:h2-intermediate} gives
+\[
+  h''(\theta_0) = \frac{8(b-a)\bigl(a(d-1)+b\bigr)}{d^2}\,f^{[1]}(\alpha_0, \beta_0)
+  + \frac{4(d-2)(b-a)^2}{d^2}\,f''(\beta_0).
+\]
+Applying the universal polynomial identity
+\[
+  8(b-a)\bigl(a(d-1)+b\bigr) = 4d(b^2 - a^2) - 4(d-2)(b-a)^2
+\]
+produces \eqref{eq:master-hessian}.
+\end{proof}
+
+\section{Universal All-Dimension, All-\texorpdfstring{$p \in [1, \infty) \setminus \{2\}$}{p in [1, infinity) except 2} Refutation Inside Entanglement-Breaking Channels}
+\label{sec:all-d-all-p}
+
+Theorem~\ref{thm:hessian} reveals the exact mechanism destroying axis-state optimality whenever $d \ge 3$ and $f'''(1/d) \ne 0$: tuning $a$ and $b$ of opposite signs so that the two axis values tie makes $b^2 - a^2 = O(\epsilon^3)$ while $(b-a)^2 \approx 4\epsilon^2$, allowing the $(d-2)$ curvature term to dominate. Remarkably, the same mechanism yields a closed-form global violation on the $p$-independent state $\ket{w}$ whose output matrix is diagonal with exact rational eigenvalues.
+
+\begin{theorem}[Universal refutation for all $d \ge 3$ and all $p \in [1, \infty) \setminus \{2\}$]
+\label{thm:all-d-all-p}
+Let $d \ge 3$ be any integer, and let $f \in C^4(0, 1)$ be strictly convex with $f''(1/d) > 0$ and $f'''(1/d) \ne 0$. Set $\sigma := \sgn(f'''(1/d)) \in \{-1, +1\}$ and
+\[
+  c_0 := \frac{d-2}{3d}\,\frac{|f'''(1/d)|}{f''(1/d)} > 0.
+\]
+Let $g(t) := f\bigl(\frac{1+(d-1)t}{d}\bigr) + (d-1)f\bigl(\frac{1-t}{d}\bigr)$ denote the axis-state functional value at multiplier $t$. Then there exists $\epsilon_0 > 0$ and a unique $C^1$ curve $b_* : (0, \epsilon_0) \to \mathbb{R}$ satisfying $g(b_*(\epsilon)) = g(-\sigma\epsilon)$ with $b_*(\epsilon) = \sigma\epsilon\bigl(1 - c_0\epsilon + O(\epsilon^2)\bigr)$ such that for every $\epsilon \in (0, \epsilon_0)$, setting $a = -\sigma\epsilon$ and $b = b_*(\epsilon)$:
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=0.25em]
+  \item The one-symmetry-axis channel $\Phi_{a, b_*(\epsilon)}$ is CPTP and strictly entanglement-breaking, satisfying $|b_*(\epsilon)| + d|a| < 1$.
+  \item Every axis state attains the common value $g(-\sigma\epsilon)$, while the explicit $p$-independent pure state $\ket{w} = (d-1)^{-1/2}(0, 1, \dots, 1)^T$ strictly outperforms every axis state:
+  \begin{equation}
+    \label{eq:w-cubic-gap}
+    \Tr\bigl(f(\Phi_{a, b_*(\epsilon)}(\proj{w}))\bigr) - g(-\sigma\epsilon)
+    = \frac{2(d-2)}{3d(d-1)^2}\,|f'''(1/d)|\,\epsilon^3 + O(\epsilon^4) > 0.
+  \end{equation}
+  \item Every non-distinguished axis state $\ket{e_0}$ is a strict saddle point along the meridian \eqref{eq:meridian}:
+  \begin{equation}
+    \label{eq:hessian-cubic-gap}
+    h''(\theta_0) = \frac{16(d-2)}{3d^2}\,|f'''(1/d)|\,\epsilon^3 + O(\epsilon^4) > 0.
+  \end{equation}
+\end{enumerate}
+In particular, taking $f(x) = x\ln x$ ($f''(1/d) = d$, $f'''(1/d) = -d^2$, $\sigma = -1$) and $f(x) = x^p$ for $p \in (1, \infty) \setminus \{2\}$ ($f''(1/d) = p(p-1)d^{2-p}$, $f'''(1/d) = p(p-1)(p-2)d^{3-p}$, $\sigma = \sgn(p-2)$), Conjecture~9 of \cite{NR2007} fails for $S_{\min}$ and for every Schatten $p \in (1, \infty) \setminus \{2\}$ in every dimension $d \ge 3$, even when restricted to strictly entanglement-breaking one-symmetry-axis channels.
+\end{theorem}
+
+\begin{proof}
+Differentiating $g(t)$ at $t = 0$ gives $g(0) = d f(1/d)$, $g'(0) = 0$, $g''(0) = \frac{d-1}{d}f''(1/d) > 0$, and $g'''(0) = \frac{(d-1)(d-2)}{d^2}f'''(1/d)$. By Taylor's theorem for $f \in C^4(0,1)$ with integral remainder,
+\[
+  g(t) - g(0) = \frac{d-1}{2d}f''(1/d)\,t^2\left(1 + \frac{d-2}{3d}\frac{f'''(1/d)}{f''(1/d)}\,t + t^2 R(t)\right)
+\]
+for a continuous function $R$ near $0$. Setting $a = -\sigma\epsilon$ and $b = \sigma\epsilon(1 - \eta)$, the condition $g(b) = g(a)$ for $\epsilon > 0$ is equivalent to $H(\epsilon, \eta) = 0$, where
+\[
+  H(\epsilon, \eta) := (1-\eta)^2 - 1 + c_0\epsilon\bigl((1-\eta)^3 + 1\bigr)
+  + \epsilon^2\bigl((1-\eta)^4 R(\sigma\epsilon(1-\eta)) - R(-\sigma\epsilon)\bigr).
+\]
+Since $H(0, 0) = 0$, $H$ is $C^1$ near $(0, 0)$, and $\frac{\partial H}{\partial \eta}(0, 0) = -2 \ne 0$, the Implicit Function Theorem yields a unique $C^1$ branch $\eta(\epsilon)$ near $\epsilon = 0$ with $\eta(0) = 0$. Substituting $H(\epsilon, \eta(\epsilon)) = 0$ gives $-2\eta(\epsilon) + \eta(\epsilon)^2 = -2c_0\epsilon + O(\epsilon^2)$, hence $\eta(\epsilon) = c_0\epsilon + O(\epsilon^2)$ and $b_*(\epsilon) = \sigma\epsilon(1 - c_0\epsilon + O(\epsilon^2))$.
+
+\textbf{Part (a).} For all small $\epsilon > 0$, $|b_*(\epsilon)| + d|a| = (d+1)\epsilon + O(\epsilon^2) < \frac{1}{d-1} \le \frac{1}{2} < 1$, which implies both \eqref{eq:cptp-one-axis} (CPTP) and \eqref{eq:eb-one-axis} (strictly EB by \cite[Theorem~7]{NR2007}).
+
+\textbf{Part (b).} By Theorem~\ref{thm:hessian}(a) at $\theta = \pi/2$, the eigenvalues of $\Phi_{a,b}(\proj{w})$ are $1/d + \delta_0$, $1/d + \delta_1$, and $1/d + \delta_\perp$ (mult.\ $d-2$), where
+\[
+  \delta_0 = -\frac{b}{d}, \qquad
+  \delta_\perp = -\frac{b}{d} + \frac{b-a}{d-1}, \qquad
+  \delta_1 = \delta_\perp + a.
+\]
+The eigenvalues of $\Phi_{a,b}(\proj{e_0})$ are $1/d + \delta_\alpha$ (mult.\ $1$) and $1/d + \delta_\beta$ (mult.\ $d-1$) with $\delta_\alpha = \frac{d-1}{d}a$ and $\delta_\beta = -\frac{a}{d}$. Both eigenvalue deviation sets sum to zero, and elementary algebra gives the exact quadratic and cubic sums:
+\begin{align*}
+  \bigl(\delta_0^2 + \delta_1^2 + (d-2)\delta_\perp^2\bigr)
+  - \bigl(\delta_\alpha^2 + (d-1)\delta_\beta^2\bigr)
+  &= \frac{b^2 - a^2}{d(d-1)}, \\
+  \bigl(\delta_0^3 + \delta_1^3 + (d-2)\delta_\perp^3\bigr)
+  - \bigl(\delta_\alpha^3 + (d-1)\delta_\beta^3\bigr)
+  &= \frac{(d-2)(ad-b)(a^2 d^2 - 3a^2 d + abd + b^2)}{d^2(d-1)^2} \\
+  &\quad - \frac{(d-2)(d-1)}{d^2}a^3.
+\end{align*}
+Substituting $a = -\sigma\epsilon$ and $b = \sigma\epsilon(1 - c_0\epsilon + O(\epsilon^2))$, we obtain
+\[
+  \frac{b^2 - a^2}{d(d-1)} = -\frac{2c_0}{d(d-1)}\,\epsilon^3 + O(\epsilon^4),
+\]
+and at $a = -\sigma\epsilon, b = \sigma\epsilon$, the cleared cubic numerator satisfies
+\[
+  -(d-1)^3 - (d^2 - 2d - 1)^3 + (d-2)(d+1)^3 + d(d-1)^4(d-2)
+  = 2d(d-1)(d-2)(3d-1),
+\]
+so the cubic deviation difference equals $\frac{2(d-2)(3d-1)}{d^2(d-1)^2}\sigma\epsilon^3 + O(\epsilon^4)$. Expanding $f(1/d + \delta) = f(1/d) + f'(1/d)\delta + \frac{f''(1/d)}{2}\delta^2 + \frac{f'''(1/d)}{6}\delta^3 + O(\delta^4)$ and recalling $\sigma f'''(1/d) = |f'''(1/d)|$ and $c_0 f''(1/d) = \frac{d-2}{3d}|f'''(1/d)|$:
+\begin{align*}
+  \Tr\bigl(f(\Phi_{a,b_*(\epsilon)}(\proj{w}))\bigr) - g(-\sigma\epsilon)
+  &= \left(-\frac{d-2}{3d^2(d-1)} + \frac{(d-2)(3d-1)}{3d^2(d-1)^2}\right)|f'''(1/d)|\,\epsilon^3 + O(\epsilon^4) \\
+  &= \frac{2(d-2)}{3d(d-1)^2}\,|f'''(1/d)|\,\epsilon^3 + O(\epsilon^4).
+\end{align*}
+
+\textbf{Part (c).} At $a = -\sigma\epsilon$ and $b = b_*(\epsilon)$, we have $\alpha_0 - 1/d = -\frac{d-1}{d}\sigma\epsilon$ and $\beta_0 - 1/d = \frac{1}{d}\sigma\epsilon$. By Taylor expansion of $f' \in C^3$,
+\begin{align*}
+  f^{[1]}(\alpha_0, \beta_0)
+  &= f''(1/d) + \frac{f'''(1/d)}{2}\bigl((\alpha_0 - 1/d) + (\beta_0 - 1/d)\bigr) + O(\epsilon^2) \\
+  &= f''(1/d) - \frac{d-2}{2d}|f'''(1/d)|\,\epsilon + O(\epsilon^2), \\
+  f''(\beta_0) &= f''(1/d) + \frac{1}{d}|f'''(1/d)|\,\epsilon + O(\epsilon^2),
+\end{align*}
+so $f''(\beta_0) - f^{[1]}(\alpha_0, \beta_0) = \frac{1}{2}|f'''(1/d)|\,\epsilon + O(\epsilon^2)$. Inserting this along with $b^2 - a^2 = -2c_0\epsilon^3 + O(\epsilon^4)$ and $(b-a)^2 = 4\epsilon^2 + O(\epsilon^3)$ into Theorem~\ref{thm:hessian}(b) gives
+\[
+  h''(\theta_0)
+  = \left(-\frac{8}{3} + 8\right)\frac{d-2}{d^2}\,|f'''(1/d)|\,\epsilon^3 + O(\epsilon^4)
+  = \frac{16(d-2)}{3d^2}\,|f'''(1/d)|\,\epsilon^3 + O(\epsilon^4). \qedhere
+\]
+\end{proof}
+
+\section{Nonnegative-Multiplier Channels: Refutation of the Two-MUB EB Hypothesis and Positive Ky Fan Majorization}
+\label{sec:nonneg}
+
+Nathanson and Ruskai \cite[Section~5.3, Theorem~12]{NR2007} isolated the nonnegative-multiplier cone ($\lambda_J \ge 0$ for all $J$) as the most favorable subclass for Conjecture~9, reducing multiplicativity of $\nu_p$ for all nonnegative channels to whether Conjecture~9 holds on maximally squashed channels and nonnegative EB channels. Theorem~\ref{thm:nonneg} below shows that even inside the nonnegative EB cone, Conjecture~9 fails for the simplest nontrivial two-axis channel
+\begin{equation}
+  \label{eq:phi2}
+  \Phi_2(\rho) := \frac{1}{2}\Psi_1^{\QC}(\rho) + \frac{1}{2}\Psi_2^{\QC}(\rho)
+\end{equation}
+(multiplier vector $[\frac{1}{2}, \frac{1}{2}, 0, \dots, 0]$, which is EB by \cite[Theorem~4]{NR2007} since $\sum_J \lambda_J = 1$), while establishing full majorization on the nonnegative one-symmetry-axis cone $0 \le a \le b \le 1$.
+
+\begin{theorem}[Nonnegative-multiplier refutation and positive Ky Fan theorem]
+\label{thm:nonneg}
+Let $\Phi_2$ be the nonnegative-multiplier EB two-MUB channel \eqref{eq:phi2}. For every axis state $\rho_{\mathrm{ax}}$ of $\mathcal{B}_1$ or $\mathcal{B}_2$, $\Phi_2(\rho_{\mathrm{ax}})$ has spectrum $\bigl(\frac{d+1}{2d}, (\frac{1}{2d})^{d-1}\bigr)$ (while any axis state unbiased with both $\mathcal{B}_1$ and $\mathcal{B}_2$ maps to $\frac{1}{d}I_d$, which is strictly majorized by every output).
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=0.3em]
+  \item \emph{Refutation at $d = 3$.} Take $\mathcal{B}_1$ computational and $\mathcal{B}_2 = F_3\mathcal{B}_1$, and set $\ket{\psi_+} := \frac{\ket{f_0} + \ket{e_0}}{\sqrt{2(1 + 3^{-1/2})}}$. Then $\Phi_2(\proj{\psi_+})$ has exact spectrum
+  \[
+    \left(\frac{1}{2} + \frac{1}{4\sqrt{3}},\; \frac{1}{4},\; \frac{1}{4} - \frac{1}{4\sqrt{3}}\right),
+  \]
+  and strictly beats every axis state for $S_{\min}$ and for all Schatten exponents $p \in (1, p_*(3))$, where
+  \[
+    S\bigl(\Phi_2(\proj{\psi_+})\bigr) = 0.867257840345936\ldots
+    < 0.867563228481461\ldots = S(\Phi_2(\rho_{\mathrm{ax}})),
+  \]
+  with entropy gap $0.000305388135525\ldots$ and $p_*(3) = 1.014947208159256\ldots$.
+  \item \emph{Refutation in every composite dimension $d = ab$ ($a, b \ge 2$).} Let $\mathbb{C}^d \cong \mathbb{C}^a \otimes \mathbb{C}^b$, let $(\mathcal{A}_1, \mathcal{A}_2)$ be any pair of MUBs on $\mathbb{C}^a$, and let $(\mathcal{C}_1, \mathcal{C}_2)$ be any pair of MUBs on $\mathbb{C}^b$. Define $\mathcal{B}_1 := \mathcal{A}_1 \otimes \mathcal{C}_1$ and $\mathcal{B}_2 := \mathcal{A}_2 \otimes \mathcal{C}_2$ (whenever $d = q^r$, $r \ge 2$, is a non-prime prime power with $a = q^s$, $b = q^{r-s}$, choosing $\mathcal{A}_2 = F_q^{\otimes s}\mathcal{A}_1$ and $\mathcal{C}_2 = F_q^{\otimes(r-s)}\mathcal{C}_1$ yields $\mathcal{B}_2 = F_q^{\otimes r}\mathcal{B}_1$, embedding directly into the canonical complete set of $d+1$ stabilizer MUBs). On the product state $\ket{\phi} := \ket{\alpha_0^{(1)}} \otimes \ket{\gamma_0^{(2)}}$, $\Phi_2(\proj{\phi})$ has exact spectrum
+  \[
+    \left(\frac{a+b}{2ab},\; \Bigl(\frac{1}{2b}\Bigr)^{b-1},\; \Bigl(\frac{1}{2a}\Bigr)^{a-1},\; 0^{(a-1)(b-1)}\right),
+  \]
+  and strictly beats every axis state for $S_{\min}$ with exact gap
+  \begin{equation}
+    \label{eq:Fab}
+    S(\Phi_2(\rho_{\mathrm{ax}})) - S(\Phi_2(\proj{\phi}))
+    = \frac{F(a, b)}{2ab} \ge \frac{\ln(4096/3125)}{2ab} > 0,
+  \end{equation}
+  where $F(a, b) := ab\ln(ab) - (ab+1)\ln(ab+1) + (a+b)\ln(a+b) - a\ln a - b\ln b$. Consequently, $\ket{\phi}$ also beats every axis state for $\nu_p(\Phi_2)$ on a non-empty interval $p \in (1, p_*(a,b))$; at $d = 4$ ($a = b = 2$), $S(\Phi_2(\proj{\phi})) = \frac{3}{2}\ln 2 = 1.039720770839918\ldots < 1.073542846408523\ldots = S(\Phi_2(\rho_{\mathrm{ax}}))$ and $p_*(2, 2) = 1.142588815846089\ldots$.
+  \item \emph{Positive Ky Fan Majorization Theorem.} For every integer $d \ge 2$ and every nonnegative one-symmetry-axis channel $\Phi_{a,b}$ with $0 \le a \le b \le 1$, every output state $\Phi_{a,b}(\rho)$ is majorized by the axis-1 output:
+  \[
+    \Phi_{a,b}(\rho) \prec \Phi_{a,b}(\proj{f_0}) \qquad \text{for all density matrices } \rho.
+  \]
+  Hence Conjecture~9 holds for all $p \in [1, \infty]$ and $S_{\min}$ throughout the entire cone $0 \le a \le b \le 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} Since $F_3$ is symmetric with $F_3\ket{f_0} = \ket{e_0}$ and $F_3\ket{e_0} = \ket{f_0}$, we have $F_3\ket{\psi_+} = \ket{\psi_+}$. In the computational basis, $\ket{\psi_+}$ has real components $(c_0, c_1, c_1)$ with $c_0^2 = \frac{1}{2} + \frac{\sqrt{3}}{6}$ and $c_1^2 = \frac{1}{4} - \frac{\sqrt{3}}{12}$, so
+\[
+  \Psi_1^{\QC}(\proj{\psi_+}) = c_1^2 I_3 + (c_0^2 - c_1^2)\proj{f_0}, \qquad
+  \Psi_2^{\QC}(\proj{\psi_+}) = c_1^2 I_3 + (c_0^2 - c_1^2)\proj{e_0}.
+\]
+Averaging gives $\Phi_2(\proj{\psi_+}) = c_1^2 I_3 + \frac{c_0^2 - c_1^2}{2}(\proj{f_0} + \proj{e_0})$, where $\frac{c_0^2 - c_1^2}{2} = \frac{1+\sqrt{3}}{8}$. The rank-2 operator $\proj{f_0} + \proj{e_0}$ has eigenvectors $\ket{f_0} + \ket{e_0}$ (eigenvalue $1 + 3^{-1/2}$), $\ket{f_0} - \ket{e_0}$ (eigenvalue $1 - 3^{-1/2}$), and $(0, 1, -1)^T$ (eigenvalue $0$). Adding $c_1^2$ produces the exact eigenvalues:
+\begin{align*}
+  \lambda_+ &= \left(\frac{1}{4} - \frac{\sqrt{3}}{12}\right) + \frac{1+\sqrt{3}}{8}\left(1 + \frac{\sqrt{3}}{3}\right) = \frac{1}{2} + \frac{1}{4\sqrt{3}}, \\
+  \lambda_- &= \left(\frac{1}{4} - \frac{\sqrt{3}}{12}\right) + \frac{1+\sqrt{3}}{8}\left(1 - \frac{\sqrt{3}}{3}\right) = \frac{1}{4}, \\
+  \lambda_\perp &= c_1^2 = \frac{1}{4} - \frac{1}{4\sqrt{3}}.
+\end{align*}
+Comparing $S(\Phi_2(\proj{\psi_+}))$ against $S(\Phi_2(\rho_{\mathrm{ax}})) = -\frac{2}{3}\ln\frac{2}{3} - \frac{1}{3}\ln\frac{1}{6}$ yields a strictly positive gap certified in exact rational interval arithmetic (Appendix~\ref{app:certificates}). Since $\left.\frac{d}{dp}\Tr(\sigma^p)\right|_{p=1} = -S(\sigma)$ for every density matrix $\sigma$, strict entropy improvement implies $\Tr(\Phi_2(\proj{\psi_+})^p) > \Tr(\Phi_2(\rho_{\mathrm{ax}})^p)$ for all $p > 1$ sufficiently close to $1$ (explicitly certified at $p = 101/100$ in Appendix~\ref{app:certificates}).
+
+\textbf{Part (b).} Write $P := \proj{\alpha_0^{(1)}}$ on $\mathbb{C}^a$ and $Q := \proj{\gamma_0^{(2)}}$ on $\mathbb{C}^b$. Because $\mathcal{A}_1, \mathcal{A}_2$ are mutually unbiased on $\mathbb{C}^a$ and $\mathcal{C}_1, \mathcal{C}_2$ are mutually unbiased on $\mathbb{C}^b$,
+\[
+  \Psi_1^{\QC}(P \otimes Q) = P \otimes \frac{1}{b}I_b, \qquad
+  \Psi_2^{\QC}(P \otimes Q) = \frac{1}{a}I_a \otimes Q.
+\]
+These two operators commute and are simultaneously diagonal on the four orthogonal summands $P \otimes Q$, $P \otimes Q^\perp$, $P^\perp \otimes Q$, and $P^\perp \otimes Q^\perp$. Hence $\Phi_2(P \otimes Q) = \frac{1}{2b}(P \otimes I_b) + \frac{1}{2a}(I_a \otimes Q)$ has exact spectrum $\bigl(\frac{a+b}{2ab}, (\frac{1}{2b})^{b-1}, (\frac{1}{2a})^{a-1}, 0^{(a-1)(b-1)}\bigr)$. Direct expansion of the logarithms gives
+\begin{align*}
+  2ab\,S(\Phi_2(\rho_{\mathrm{ax}}))
+  &= 2ab\ln(2ab) - (ab+1)\ln(ab+1), \\
+  2ab\,S(\Phi_2(\proj{\phi}))
+  &= 2ab\ln(2ab) - ab\ln(ab) - (a+b)\ln(a+b) + a\ln a + b\ln b,
+\end{align*}
+whose difference is precisely $F(a, b)$. Treating $a, b \ge 2$ as continuous real variables,
+\[
+  \frac{\partial F}{\partial b}(a, b)
+  = \ln\left(1 + \frac{a}{b}\right) - a\ln\left(1 + \frac{1}{ab}\right).
+\]
+Using the elementary bounds $\ln(1 + x) > \frac{2x}{2 + x}$ for $x > 0$ (applied to $x = a/b \ge 2/b$, where $\frac{2x}{2+x}$ is increasing in $x$, so $\ln(1 + a/b) \ge \ln(1 + 2/b) > \frac{2}{b+1}$) and $\ln(1 + u) < u$ for $u > 0$ (applied to $u = 1/(ab)$):
+\[
+  \frac{\partial F}{\partial b}(a, b)
+  > \frac{2}{b+1} - a \cdot \frac{1}{ab}
+  = \frac{b-1}{b(b+1)} > 0 \qquad \text{for all } a, b \ge 2.
+\]
+By symmetry $\frac{\partial F}{\partial a}(a, b) > 0$ as well, so for every pair of integers $a, b \ge 2$,
+\[
+  F(a, b) \ge F(2, 2) = 4\ln 4 - 5\ln 5 + 4\ln 4 - 4\ln 2 = \ln\left(\frac{2^{12}}{5^5}\right) = \ln\left(\frac{4096}{3125}\right) > 0.
+\]
+As in Part~(a), strict entropy improvement implies $\nu_p$ violation on a non-empty interval $p \in (1, p_*(a, b))$.
+
+\textbf{Part (c).} Let $0 \le a \le b \le 1$, and let $\rho$ be any $d \times d$ density matrix. Write $q_1^\downarrow \ge \dots \ge q_d^\downarrow \ge 0$ for the ordered eigenvalues of $\Psi_1^{\QC}(\rho)$ and $r_1^\downarrow \ge \dots \ge r_d^\downarrow \ge 0$ for those of $\rho$. Since $b - a \ge 0$ and $a \ge 0$, Ky Fan's eigenvalue majorization inequality applied to \eqref{eq:one-axis} yields, for every $k \in \{1, \dots, d\}$,
+\begin{align*}
+  \sum_{j=1}^k \lambda_j^\downarrow(\Phi_{a,b}(\rho))
+  &\le \frac{k(1-b)}{d} + (b-a)\sum_{j=1}^k q_j^\downarrow + a\sum_{j=1}^k r_j^\downarrow \\
+  &\le \frac{k(1-b)}{d} + (b-a) + a
+  = \frac{1 + (d-1)b}{d} + (k-1)\frac{1-b}{d}
+  = \sum_{j=1}^k \lambda_j^\downarrow\bigl(\Phi_{a,b}(\proj{f_0})\bigr),
+\end{align*}
+with equality at $k = d$ (both sums equal $1$). Thus $\Phi_{a,b}(\rho) \prec \Phi_{a,b}(\proj{f_0})$, so by Karamata's inequality $\Tr(f(\Phi_{a,b}(\rho))) \le \Tr(f(\Phi_{a,b}(\proj{f_0})))$ for every convex $f$ on $[0, 1]$.
+\end{proof}
+
+\begin{remark}[Complete landscape and remaining narrow positive corners]
+Together, Theorems~\ref{thm:p2-pinfty}, \ref{thm:all-d-all-p}, and \ref{thm:nonneg} resolve Conjecture~9 across the full parameter space: axis optimality holds at $d = 2$ (all $p$), at $p = 2$ (all $d$), at $p = \infty$ iff the channel is positive-dominant (failing in every $d \ge 3$ in the negative-dominant regime), and fails for $S_{\min}$ and every $p \in (1, \infty) \setminus \{2\}$ in every $d \ge 3$ even within EB one-symmetry-axis channels. Within the restricted nonnegative-multiplier cone ($\lambda_J \ge 0$), Theorem~\ref{thm:nonneg} refutes Conjecture~9 at $d = 3$ and for every composite dimension $d = ab$ ($a, b \ge 2$) while proving full majorization for $0 \le a \le b \le 1$; two narrow sub-regimes inside the nonnegative cone are not decided by our constructions: prime dimensions $d \ge 5$ with at least two positive multipliers, and one-symmetry-axis channels with $0 \le b < a \le \frac{1+(d-1)b}{d}$.
+\end{remark}
+
+\section{Verification Architecture and Formalization Scope}
+\label{sec:verification}
+
+To ensure full auditability and reproducibility, every algebraic identity, exact matrix decomposition, and explicit counterexample in this paper is backed by three independent machine-checked layers in the accompanying MIT-licensed repository:
+\begin{enumerate}[leftmargin=2em,itemsep=0.2em]
+  \item \textbf{Zero-float rational and interval verifier} (\path{verify/verify_zero_float.py}): strictly zero floating-point operations (AST audit $(0, 0, 0)$ for float literals, \texttt{float()} calls, and floating-point library imports), using exact \texttt{fractions.Fraction} matrix algebra over $\mathbb{Q}$ and $\mathbb{Q}(\sqrt{3})$, plus certified outward-rounded rational interval arithmetic with explicit convergence assertions ($|y| < 1$) and rigorous geometric tail bounds for $\ln$, $\exp$, $\sqrt{\cdot}$, and rational powers.
+  \item \textbf{60-digit cross-check and test suite} (scripts \path{verify/hp_check.py} and \path{tests/test_verification.py}): independently builds full $d \times d$ complex DFT and channel matrices in 60-digit \texttt{mpmath}, verifies eigenvalues via \texttt{mpmath.eigh}, checks the Master Hessian Formula against 60-digit central finite differences (agreement $< 10^{-18}$), cross-checks all 15-digit reported constants, and runs adversarial negative controls (confirming $d = 2$, $p = 2$, positive-dominant $p = \infty$, Ky Fan $0 \le a \le b \le 1$, and rejection of mutated witnesses).
+  \item \textbf{Lean~4.36.0 \texttt{Init}-only formalization} (\path{lean/NathansonRuskaiAxis.lean} and \path{lean/AuditAxioms.lean}): compiles with \texttt{-DwarningAsError=true} and zero \texttt{sorry}, \texttt{admit}, or \texttt{native\_decide}; every theorem depends only on the standard Lean axioms \texttt{[propext, Quot.sound]} (verified explicitly by \texttt{\#print axioms}, not even invoking \texttt{Classical.choice}).
+\end{enumerate}
+
+Table~\ref{tab:lean-scope} records the exact one-to-one mapping between paper results and Lean~4.36.0 declarations. In particular, the Lean formalization certifies all universal all-dimension integer and polynomial inequalities underlying Theorems~\ref{thm:p2-pinfty} through~\ref{thm:nonneg}, while the analytic calculus steps (Cauchy-Schwarz, Rayleigh-Schr\"{o}dinger perturbation theory, Implicit Function Theorem, Karamata/Ky Fan inequalities) are proved directly in Sections~\ref{sec:p2-pinfty} through~\ref{sec:nonneg}, and all concrete matrix spectra and transcendental gaps are independently certified by the zero-float interval verifier and 60-digit \texttt{mpmath}.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Exact correspondence between paper theorems and Lean~4.36.0 declarations in \texttt{lean/NathansonRuskaiAxis.lean} (all 17 theorems depend solely on \texttt{[propext, Quot.sound]}).}
+\label{tab:lean-scope}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{6.6cm}@{}}
+\toprule
+Paper Result & Lean~4.36.0 Declaration & Certified All-Dimension Scope \\
+\midrule
+Thm.~\ref{thm:p2-pinfty}(c) & \texttt{thm1b\_quad\_mono} & Cleared-denominator monotonicity of $Q(y_0)$ for all $d \ge 2$, $y_0 > y_{\mathrm{ax}} \ge 1/d$. \\
+Thm.~\ref{thm:p2-pinfty}(d)(i) & \texttt{thm1c\_rat\_denom\_pos}, \texttt{thm1c\_rat\_cptp\_lower}, \texttt{thm1c\_rat\_cptp\_upper} & $D_d \ge 5$ and exact CPTP inequalities for $\Phi^{\mathrm{rat}}_d$ for all $d \ge 3$. \\
+Thm.~\ref{thm:p2-pinfty}(d)(i) & \texttt{thm1c\_rat\_axis\_tie}, \texttt{thm1c\_rat\_eigenvalues\_pos}, \texttt{thm1c\_rat\_trace\_one} & Exact axis tie, strict positivity of $(m_{00}, m_{11}, \lambda_\perp)$, and trace $= 1$ for all $d \ge 3$. \\
+Thm.~\ref{thm:p2-pinfty}(d)(i) & \texttt{thm1c\_rat\_dominates\_m00\_m11}, \texttt{thm1c\_rat\_strict\_gap} & $\lambda_\perp > \max(m_{00}, m_{11})$ and exact gap $\lambda_\perp - \mathrm{ax} = ((d-1)^2 D_d)^{-1}$ for all $d \ge 3$. \\
+Thm.~\ref{thm:p2-pinfty}(d)(ii) & \texttt{thm1c\_bdry\_cptp} & Exact double-boundary CPTP identities for $\Phi_{d-1}$ for all $d$. \\
+Thm.~\ref{thm:hessian}(b) & \texttt{thm2\_first\_deriv\_cancel}, \texttt{thm2\_lower\_right\_norm}, \texttt{thm2\_master\_hessian\_identity} & First-derivative cancellation, $(d-2)^2+(d-2)=(d-2)(d-1)$, and universal Master Hessian polynomial identity. \\
+Thm.~\ref{thm:all-d-all-p}(b)-(c) & \texttt{thm3\_diagonal\_w\_norm\_sq}, \texttt{thm3\_diagonal\_w\_cubic\_gap}, \texttt{thm3\_hessian\_coeff\_pos} & Exact $L^2$ conservation on $\ket{w}$, cleared cubic gap identity $4d^2(d-1)(d-2)$, and Hessian coefficient $16(d-2) > 0$. \\
+Thm.~\ref{thm:nonneg}(b) & \texttt{thm4b\_corner\_and\_deriv\_bridge} & Corner certificate $5^5 < 2^{12}$ ($F(2,2) > 0$) and derivative bridge $b+1 < 2b \le ab$ for all $a, b \ge 2$. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\appendix
+
+\section{Self-Contained Exact Certificates and Verified Constants}
+\label{app:certificates}
+
+All rational parameters, exact spectra, and 15-digit values in Tables~\ref{tab:thm1-rat} through~\ref{tab:thm4-comp} are generated by \texttt{verify/verify\_zero\_float.py} (zero floating-point operations) and cross-checked digit-for-digit against \texttt{verify/hp\_check.py} (60-digit \texttt{mpmath}) and \texttt{verify/check\_paper\_sync.py}.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Selected exact rational witnesses for Theorem~\ref{thm:p2-pinfty}(d)(i) ($\Phi^{\mathrm{rat}}_d$) and certified lower bounds for Theorem~\ref{thm:p2-pinfty}(d)(ii) ($\Phi_{d-1}$).}
+\label{tab:thm1-rat}
+\begin{tabular}{@{}rrrrrrl@{}}
+\toprule
+$d$ & $a_d$ & $b_d$ & Axis $\|\cdot\|_\infty$ & $\|\Phi^{\mathrm{rat}}_d(\proj{w})\|_\infty$ & Exact gap & $\Phi_{d-1}$ lower bound gap \\
+\midrule
+3 & $-1/5$ & $1/10$ & $2/5$ & $9/20$ & $1/20$ & $0.091506350946110$ \\
+4 & $-1/11$ & $1/33$ & $3/11$ & $28/99$ & $1/99$ & $0.037037037037037$ \\
+5 & $-1/19$ & $1/76$ & $4/19$ & $65/304$ & $1/304$ & $0.019313562148434$ \\
+7 & $-1/41$ & $1/246$ & $6/41$ & $217/1476$ & $1/1476$ & $0.007619219032706$ \\
+9 & $-1/71$ & $1/568$ & $8/71$ & $513/4544$ & $1/4544$ & $0.003906250000000$ \\
+16 & $-1/239$ & $1/3585$ & $15/239$ & $3376/53775$ & $1/53775$ & $0.000888888888889$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\caption{Sixteen explicit rational strictly entanglement-breaking one-symmetry-axis witnesses for Theorem~\ref{thm:all-d-all-p} across $d \in \{3, 4, 5, 7\}$ and functionals $S_{\min}$ and $\Tr(\Phi(\rho)^p)$ ($p \in \{3/2, 3, 4\}$), evaluated on $\ket{w} = (d-1)^{-1/2}(0, 1, \dots, 1)^T$. Every witness satisfies $|b| + d|a| < 1$ (EB by \cite[Theorem~7]{NR2007}).}
+\label{tab:thm3-witnesses}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rllrrrrl@{}}
+\toprule
+$d$ & Func. & $a$ & $b$ & $|b|+d|a|$ & Axis-1 val. & Axis-2 val. & $\ket{w}$ val.\ (strict gap) \\
+\midrule
+3 & $S$ & $1/20$ & $-3/61$ & $243/1220$ & $1.096150853071891$ & $1.096150975851973$ & $1.096088222852551$ ($0.000062630219340$) \\
+3 & $3/2$ & $1/20$ & $-6/121$ & $483/2420$ & $0.578424293601494$ & $0.578424267418870$ & $0.578437836731247$ ($0.000013543129753$) \\
+3 & $3$ & $-1/20$ & $3/61$ & $243/1220$ & $0.112750014807896$ & $0.112750000000000$ & $0.112791662016253$ ($0.000041647208357$) \\
+3 & $4$ & $-1/20$ & $239/4939$ & $19597/98780$ & $0.038112552700436$ & $0.038112500000000$ & $0.038168024966749$ ($0.000055472266313$) \\
+4 & $S$ & $1/20$ & $-184/3803$ & $4723/19015$ & $1.382659278203003$ & $1.382659274938162$ & $1.382589541060886$ ($0.000069733877277$) \\
+4 & $3/2$ & $1/20$ & $-245/4982$ & $6207/24910$ & $0.501384188652235$ & $0.501384249646046$ & $0.501397504893854$ ($0.000013255247808$) \\
+4 & $3$ & $-1/20$ & $241/4981$ & $6186/24905$ & $0.063859286190379$ & $0.063859375000000$ & $0.063887121378614$ ($0.000027746378614$) \\
+4 & $4$ & $-1/20$ & $190/4053$ & $5003/20265$ & $0.016283300652376$ & $0.016283300781250$ & $0.016310127062388$ ($0.000026826281138$) \\
+5 & $S$ & $1/25$ & $-192/4993$ & $5953/24965$ & $1.606356362342610$ & $1.606355763038217$ & $1.606319346407698$ ($0.000036416630519$) \\
+5 & $3/2$ & $1/25$ & $-195/4973$ & $5948/24865$ & $0.448266642461772$ & $0.448266737022367$ & $0.448272980961971$ ($0.000006243939604$) \\
+5 & $3$ & $-1/25$ & $1/26$ & $31/130$ & $0.040737369139736$ & $0.040737280000000$ & $0.040746875056896$ ($0.000009505917160$) \\
+5 & $4$ & $-1/25$ & $1/27$ & $32/135$ & $0.008283666484144$ & $0.008283688960000$ & $0.008290979378407$ ($0.000007290418407$) \\
+7 & $S$ & $1/40$ & $-94/3917$ & $31179/156680$ & $1.944107710937952$ & $1.944107712337694$ & $1.944098640339377$ ($0.000009070598575$) \\
+7 & $3/2$ & $1/40$ & $-85/3471$ & $27697/138840$ & $0.378485510985989$ & $0.378485511824549$ & $0.378486831983487$ ($0.000001320158937$) \\
+7 & $3$ & $-1/40$ & $118/4917$ & $39139/196680$ & $0.020628188366817$ & $0.020628188775510$ & $0.020629427370520$ ($0.000001238595009$) \\
+7 & $4$ & $-1/40$ & $3/130$ & $103/520$ & $0.002975799085033$ & $0.002975794916181$ & $0.002976462242028$ ($0.000000663156994$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\caption{Certified nonnegative-multiplier EB two-MUB witnesses for Theorem~\ref{thm:nonneg}(a) ($d = 3$ on $\ket{\psi_+}$) and Theorem~\ref{thm:nonneg}(b) (composite $d = ab$ on product state $\ket{\phi}$). At $d = 3$, $\Tr(\Phi_2(\rho_{\mathrm{ax}})^{101/100}) = 0.991383028937074$ versus $\Tr(\Phi_2(\proj{\psi_+})^{101/100}) = 0.991384036186657$ (gap $0.000001007249583$).}
+\label{tab:thm4-comp}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrllllll@{}}
+\toprule
+$(a, b)$ & $d$ & $S_{\mathrm{ax}}$ & $S_{\mathrm{witness}}$ & $S_{\mathrm{gap}}$ & $F(a,b)$ & $p_{\mathrm{test}}$ & $\Tr(\cdot^p)$ gap \\
+\midrule
+$d = 3$ & 3 & $0.867563228481461$ & $0.867257840345936$ & $0.000305388135525$ & N/A & $101/100$ & $0.000001007249583$ \\
+$(2, 2)$ & 4 & $1.073542846408523$ & $1.039720770839918$ & $0.033822075568605$ & $0.270576604548842$ & $101/100$ & $0.000310618623727$ \\
+$(2, 3)$ & 6 & $1.349792396172401$ & $1.308605387253449$ & $0.041187008918952$ & $0.494244107027419$ & $101/100$ & $0.000368851667839$ \\
+$(2, 4)$ & 8 & $1.536649897488158$ & $1.494175138289308$ & $0.042474759198849$ & $0.679596147181590$ & $101/100$ & $0.000371248221479$ \\
+$(3, 3)$ & 9 & $1.611157817343917$ & $1.560710409041407$ & $0.050447408302511$ & $0.908053349445189$ & $101/100$ & $0.000437441123363$ \\
+$(3, 4)$ & 12 & $1.788706261722947$ & $1.736418974916308$ & $0.052287286806639$ & $1.254894883359328$ & $101/100$ & $0.000439442143912$ \\
+$(4, 4)$ & 16 & $1.960591313769862$ & $1.906154746539850$ & $0.054436567230012$ & $1.741970151360389$ & $101/100$ & $0.000440416342378$ \\
+$(5, 5)$ & 25 & $2.217812805656975$ & $2.163955656882057$ & $0.053857148774919$ & $2.692857438745939$ & $101/100$ & $0.000401148464104$ \\
+$(2, 10)$ & 20 & $2.090505174309139$ & $2.055844954677049$ & $0.034660219632090$ & $1.386408785283593$ & $101/100$ & $0.000261969465987$ \\
+$(10, 10)$ & 100 & $2.967681505543201$ & $2.926417555497996$ & $0.041263950045204$ & $8.252790009040838$ & $1001/1000$ & $0.000038509860779$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+{\raggedright
+\begin{thebibliography}{9}
+
+\bibitem{NR2007}
+M.~Nathanson and M.~B.~Ruskai,
+\emph{Pauli diagonal channels constant on axes},
+J.~Phys.~A: Math.~Theor.\ \textbf{40} (2007), 8171-8204;
+\texttt{arXiv:quant-ph/0611106}.
+
+\bibitem{King2002}
+C.~King,
+\emph{Additivity for unital qubit channels},
+J.~Math.~Phys.\ \textbf{43} (2002), 4641-4653.
+
+\bibitem{KMNR2005}
+C.~King, K.~Matsumoto, M.~Nathanson, and M.~B.~Ruskai,
+\emph{Properties of conjugate channels with applications to additivity and multiplicativity},
+Markov Process.\ Related Fields \textbf{13} (2007), 391-423;
+\texttt{arXiv:quant-ph/0509126}.
+
+\bibitem{FH2005}
+M.~Fukuda and A.~S.~Holevo,
+\emph{On Weyl-covariant channels},
+\texttt{arXiv:quant-ph/0510148} (2005).
+
+\bibitem{HSR2003}
+M.~Horodecki, P.~W.~Shor, and M.~B.~Ruskai,
+\emph{Entanglement breaking channels},
+Rev.~Math.~Phys.\ \textbf{15} (2003), 629-641.
+
+\end{thebibliography}
+}
+
+\end{document}

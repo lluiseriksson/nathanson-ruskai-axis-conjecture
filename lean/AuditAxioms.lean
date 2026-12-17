@@ -1,0 +1,19 @@
+import NathansonRuskaiAxis
+
+#print axioms NathansonRuskaiAxis.thm1b_quad_mono
+#print axioms NathansonRuskaiAxis.thm1c_rat_denom_pos
+#print axioms NathansonRuskaiAxis.thm1c_rat_cptp_lower
+#print axioms NathansonRuskaiAxis.thm1c_rat_cptp_upper
+#print axioms NathansonRuskaiAxis.thm1c_rat_axis_tie
+#print axioms NathansonRuskaiAxis.thm1c_rat_eigenvalues_pos
+#print axioms NathansonRuskaiAxis.thm1c_rat_trace_one
+#print axioms NathansonRuskaiAxis.thm1c_rat_dominates_m00_m11
+#print axioms NathansonRuskaiAxis.thm1c_rat_strict_gap
+#print axioms NathansonRuskaiAxis.thm1c_bdry_cptp
+#print axioms NathansonRuskaiAxis.thm2_first_deriv_cancel
+#print axioms NathansonRuskaiAxis.thm2_lower_right_norm
+#print axioms NathansonRuskaiAxis.thm2_master_hessian_identity
+#print axioms NathansonRuskaiAxis.thm3_diagonal_w_norm_sq
+#print axioms NathansonRuskaiAxis.thm3_diagonal_w_cubic_gap
+#print axioms NathansonRuskaiAxis.thm4b_corner_and_deriv_bridge
+#print axioms NathansonRuskaiAxis.thm3_hessian_coeff_pos

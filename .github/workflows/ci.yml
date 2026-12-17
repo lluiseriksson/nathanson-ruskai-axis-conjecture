@@ -1,0 +1,54 @@
+name: Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python test dependencies
+        run: python -m pip install --upgrade pip mpmath pytest
+      - name: Layer (a) Zero-float rational and interval verifier
+        run: python verify/verify_zero_float.py
+      - name: Layer (b) Independent 60-digit mpmath cross-check
+        run: python verify/hp_check.py
+      - name: Digit-for-digit manuscript sync check
+        run: python verify/check_paper_sync.py
+      - name: Layer (c) Pytest suite with adversarial negative controls
+        run: pytest -W error -v
+
+  verify-lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Layer (d) Build Lean 4.36.0 Init-only formalization and audit axioms
+        working-directory: lean
+        run: |
+          lake build 2>&1 | tee lean_build.log
+          python3 - <<'PY'
+          import pathlib, re
+          lean_src = pathlib.Path("NathansonRuskaiAxis.lean").read_text(encoding="utf-8")
+          for forbidden in ("sorry", "admit", "native_decide"):
+              assert re.search(rf"\b{forbidden}\b", lean_src) is None, f"Forbidden token {forbidden}"
+          log = pathlib.Path("lean_build.log").read_text(encoding="utf-8")
+          lines = [l for l in log.splitlines() if "depends on axioms:" in l]
+          assert len(lines) == 17, f"Expected 17 axiom audit lines, got {len(lines)}"
+          allowed = {"propext", "Quot.sound"}
+          for l in lines:
+              m = re.search(r"depends on axioms:\s*\[([^\]]*)\]", l)
+              assert m is not None, f"Unparseable axiom line: {l}"
+              ax = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              assert ax <= allowed, f"Disallowed axioms {ax} in: {l}"
+          print(f"LEAN_AXIOM_AUDIT_PASS: {len(lines)} theorems strictly within {sorted(allowed)}")
+          PY
