@@ -476,6 +476,48 @@ def certify_theorem_1():
             "lb_gap_15d": lb_gap.mid_decimal(15),
         })
 
+    # Exact 4 x 4 rational matrix verification of stabilizer off-axis Weyl mixture Phi_3^{stab} at d = 4 = 2^2
+    # Generators over F_2^2: X_2 = [[0,1],[1,0]], Z_2 = [[1,0],[0,-1]]; all 9 off-axis unitaries are exact integer matrices!
+    def kron2(A, B):
+        return [
+            [A[i // 2][j // 2] * B[i % 2][j % 2] for j in range(4)]
+            for i in range(4)
+        ]
+
+    def matmul4(A, B):
+        return [[sum(A[i][k] * B[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+    I2 = [[Fraction(1, 1), Fraction(0, 1)], [Fraction(0, 1), Fraction(1, 1)]]
+    X2 = [[Fraction(0, 1), Fraction(1, 1)], [Fraction(1, 1), Fraction(0, 1)]]
+    Z2 = [[Fraction(1, 1), Fraction(0, 1)], [Fraction(0, 1), Fraction(-1, 1)]]
+    X_ops = [kron2(I2, X2), kron2(X2, I2), kron2(X2, X2)]  # r in F_2^2 \ {0}
+    Z_ops = [kron2(I2, Z2), kron2(Z2, I2), kron2(Z2, Z2)]  # s in F_2^2 \ {0}
+
+    # Witness |psi> = (0, 1, -1, 0)^T / sqrt(2) perp {|f_0>, |e_0>}
+    rho_psi4 = [[Fraction(0, 1) for _ in range(4)] for _ in range(4)]
+    rho_psi4[1][1] = Fraction(1, 2)
+    rho_psi4[2][2] = Fraction(1, 2)
+    rho_psi4[1][2] = Fraction(-1, 2)
+    rho_psi4[2][1] = Fraction(-1, 2)
+
+    out_stab4 = [[Fraction(0, 1) for _ in range(4)] for _ in range(4)]
+    for Xr in X_ops:
+        for Zs in Z_ops:
+            U = matmul4(Xr, Zs)
+            UT = [[U[j][i] for j in range(4)] for i in range(4)]
+            conj = matmul4(matmul4(U, rho_psi4), UT)
+            for i in range(4):
+                for j in range(4):
+                    out_stab4[i][j] += conj[i][j] / Fraction(9, 1)
+
+    # |u_+> proportional to |f_0> + |e_0> = (3/2, 1/2, 1/2, 1/2), norm^2 = 3
+    u_vec = [Fraction(3, 2), Fraction(1, 2), Fraction(1, 2), Fraction(1, 2)]
+    u_norm_sq = sum(x * x for x in u_vec)
+    assert u_norm_sq == Fraction(3, 1)
+    Au = mat_vec_exact(out_stab4, u_vec)
+    rayleigh4 = sum(u_vec[i] * Au[i] for i in range(4)) / u_norm_sq
+    assert rayleigh4 == Fraction(10, 27)  # 1/3 + 1/(9*(2+1)) = 10/27 > 1/3
+
     return results
 
 
@@ -698,6 +740,21 @@ def certify_theorem_4a_d3():
     p_gap = tr_psi - tr_ax
     assert p_gap.lo > 0
 
+    # Verify strict decreasing order of the 5 distinct bases for generalized Descartes sign count:
+    # 2/3 > ev_plus > 1/4 > 1/6 > ev_minus > 0
+    assert Interval(Fraction(2, 3)).lo > ev_plus.hi
+    assert ev_plus.lo > Interval(Fraction(1, 4)).hi
+    assert Interval(Fraction(1, 4)).lo > Interval(Fraction(1, 6)).hi
+    assert Interval(Fraction(1, 6)).lo > ev_minus.hi
+    assert ev_minus.lo > 0
+
+    # Certified exact rational bracket for unique crossover p_*(3) in (1, infty)
+    p3_lo = Fraction(1014947208159256, 10 ** 15)
+    p3_hi = Fraction(1014947208159257, 10 ** 15)
+    d3_lo = schatten_p_sum(spec_psi, p3_lo) - schatten_p_sum(spec_ax, p3_lo)
+    d3_hi = schatten_p_sum(spec_psi, p3_hi) - schatten_p_sum(spec_ax, p3_hi)
+    assert d3_lo.lo > 0 and d3_hi.hi < 0
+
     return {
         "S_axis_15d": s_ax.mid_decimal(15),
         "S_psi_plus_15d": s_psi.mid_decimal(15),
@@ -706,6 +763,7 @@ def certify_theorem_4a_d3():
         "Tr_p_axis_15d": tr_ax.mid_decimal(15),
         "Tr_p_psi_plus_15d": tr_psi.mid_decimal(15),
         "Tr_p_gap_15d": p_gap.mid_decimal(15),
+        "p_star_3_bracket": ["1.014947208159256", "1.014947208159257"],
     }
 
 
@@ -801,8 +859,18 @@ def certify_theorem_4b_composite():
             "Tr_p_gap_15d": p_gap.mid_decimal(15),
         })
 
+    # Certified exact rational bracket for unique crossover p_*(2, 2) in (1, infty)
+    spec_ax_22 = [(Fraction(5, 8), 1), (Fraction(1, 8), 3)]
+    spec_pr_22 = [(Fraction(1, 2), 1), (Fraction(1, 4), 2)]
+    p22_lo = Fraction(1142588815846088, 10 ** 15)
+    p22_hi = Fraction(1142588815846089, 10 ** 15)
+    d22_lo = schatten_p_sum(spec_pr_22, p22_lo) - schatten_p_sum(spec_ax_22, p22_lo)
+    d22_hi = schatten_p_sum(spec_pr_22, p22_hi) - schatten_p_sum(spec_ax_22, p22_hi)
+    assert d22_lo.lo > 0 and d22_hi.hi < 0
+
     return {
         "F_2_2_15d": f22.mid_decimal(15),
+        "p_star_22_bracket": ["1.142588815846088", "1.142588815846089"],
         "pairs": pair_results,
     }
 

@@ -137,3 +137,25 @@ def test_negative_control_corrupted_witnesses_rejected():
     # Flipping sign of (a, b) on a Theorem 3 entropy witness reverses the cubic gap and must fail
     with pytest.raises(AssertionError):
         vzf.eval_one_axis_witness(3, Fraction(-1, 20), Fraction(3, 61), None)
+
+
+def test_negative_dominant_can_still_attain_axis_optimality():
+    """Confirm that positive-dominance is sufficient, NOT necessary, for p=infty axis optimality."""
+    # d = 3, a = 0, b = -1/4: negative-dominant (max=0 < 1/4=-min), yet Phi(rho) = (5/12)I - (1/4)diag(rho)
+    # has operator norm <= 5/12 = axis-1 operator norm.
+    vzf.verify_cptp_one_axis(3, Fraction(0, 1), Fraction(-1, 4))
+    ax1_top = (Fraction(1, 1) - Fraction(-1, 4)) / Fraction(3, 1)
+    assert ax1_top == Fraction(5, 12)
+    m00, m11, lp = vzf.verify_w_eigendecomposition_exact(3, Fraction(0, 1), Fraction(-1, 4))
+    assert max(m00, m11, lp) == Fraction(5, 12)
+
+
+def test_positive_negative_tie_boundary_only_positive_axis_optimal():
+    """At d=3 with (1/10, -1/10, -1/10, -1/10), positive axis gives 2/5 while negative axes give 11/30."""
+    vzf.verify_cptp_one_axis(3, Fraction(-1, 10), Fraction(1, 10))
+    pos_ax = (Fraction(1, 1) + 2 * Fraction(1, 10)) / Fraction(3, 1)
+    neg_ax = (Fraction(1, 1) - Fraction(-1, 10)) / Fraction(3, 1)
+    assert pos_ax == Fraction(2, 5)
+    assert neg_ax == Fraction(11, 30)
+    assert pos_ax > neg_ax
+

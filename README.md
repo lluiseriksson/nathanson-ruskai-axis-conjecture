@@ -1,13 +1,13 @@
-# Complete Resolution of the Nathanson and Ruskai Axis-State Conjecture
+# Resolution of the Nathanson and Ruskai Axis-State Conjecture
 
 **Author:** Lluis Eriksson  
 **License:** MIT
 
 Verification artifact and manuscript for:
 
-> **Complete Resolution of the Nathanson and Ruskai Axis-State Conjecture for Pauli Diagonal Channels Constant on Axes**
+> **Resolution of the Nathanson and Ruskai Axis-State Conjecture for Pauli Diagonal Channels Constant on Axes**
 
-resolving Conjecture 9 and Theorem 27 of M. Nathanson and M. B. Ruskai, *Pauli diagonal channels constant on axes*, J. Phys. A: Math. Theor. **40** (2007), 8171-8204 (`arXiv:quant-ph/0611106`).
+resolving Conjecture 9 and Theorem 27 of M. Nathanson and M. B. Ruskai, *Pauli diagonal channels constant on axes*, J. Phys. A: Math. Theor. **40** (2007), 8171-8204 (`arXiv:quant-ph/0611106`), and Proposition 2 (eq. (36)) of K. Siudzińska, *Regularized maximal fidelity of the generalized Pauli channels*, Phys. Rev. A **99** (2019), 012340 (`arXiv:1810.05160`).
 
 ## Verification Layers
 
